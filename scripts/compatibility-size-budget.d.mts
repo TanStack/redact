@@ -21,3 +21,6 @@ export declare function autofocusAllowance(base: string | undefined, row: {profi
 
 export declare function shellReleaseFingerprint(root?: URL): string | undefined
 export declare function shellReleaseAllowance(base: string | undefined, row: {profile: string; entry: string; target: string}, metric: string, fingerprint: string | undefined): number
+
+export declare function staleContextFingerprint(root?: URL): string | undefined
+export declare function staleContextAllowance(base: string | undefined, row: {profile: string; entry: string; target: string}, metric: string, fingerprint: string | undefined): number
