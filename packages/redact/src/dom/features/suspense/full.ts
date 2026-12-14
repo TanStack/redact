@@ -4,7 +4,7 @@ import { checkpointCommit, rewindCommit, queueMutation, onCommitFailure } from '
 import { REACT_SUSPENSE_TYPE, ReactSharedInternals, startTransition } from '../../../react';
 import { FiberTag, createFiber, type Fiber } from '../../../core';
 import { disconnectClass, inSuspensePrimary, setRetainedFlag, walkRetained } from '../../retained-effects';
-import { hasContextChanged, renderContextConsumers } from '../context';
+import { hasContextChanged, ownContextChanged, renderContextConsumers } from '../context';
 import { visitChildren, installRenderer, registerTypeMatcher, installCapability, reconcileRaw, childrenToArray, renderNode, scheduleUpdate, unmountAllChildren, removeFiber, findRoot, runEffects, getCurrentRoot, withCurrentRoot, discardPendingWork, findSuspenseBoundary, RenderSuspenseCapture, activityIsDisconnected, isActivityHidden, attachRef, detachRef, enqueueEffect, flushFiberCommits, scheduleLifecycle, handleCommitError, disposeCleanup, isThenable, defaultHandleSuspended, } from '../../reconcile';
 import { tryConsumeBoundary, isHydrationBailout, } from '../hydration';
 import { hydrateSuspenseBoundary, recoverBoundaryHydration } from '../suspense-hydration';
@@ -122,6 +122,11 @@ function setUpdateBoundary(fiber: Fiber, boundary: Fiber | null | undefined): vo
     if (fiber.t === FiberTag.Suspense && fiber.b?.f)
         setUpdateBoundary(fiber.b.f, boundary);
 }
+// Flags readers whose remembered context differs from the changing provider.
+function markStaleContextReaders(fiber: Fiber): void {
+    fiber.g ||= ownContextChanged(fiber);
+    visitChildren(fiber, markStaleContextReaders);
+}
 export function renderSuspense(fiber: Fiber): void {
     const props = fiber.v ?? {};
     let state = (fiber.b ??= {}) as SuspenseState;
@@ -212,6 +217,10 @@ export function renderSuspense(fiber: Fiber): void {
         if (transitionRender && hadCommittedPrimary && !state.f && !isActivityHidden(fiber))
             throw pendingThenable;
         rewindCommit(checkpoint);
+        // The rewind gave the readers back their old context values. A provider
+        // changing above commits anyway, so keep the readers it reached pending
+        // for the retry; their stable JSX would otherwise bail out.
+        visitChildren(fiber, markStaleContextReaders);
         state = (fiber.b ??= {}) as SuspenseState;
         const previousThenable = state.p;
         state.p = pendingThenable;
