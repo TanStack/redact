@@ -30,6 +30,8 @@ export interface Effect {
     s?: boolean | undefined; // Store subscriptions run in layout but stay connected in Suspense.
 }
 export interface Fiber {
+    br?: boolean; // This boundary is rendering its error recovery tree.
+    ix?: number; // Logical child position, including empty slots.
     t: FiberTag; // Tag.
     type: any;
     key: string | null;
@@ -72,17 +74,19 @@ export interface FiberRoot {
     tr?: Set<Fiber> & {
         s: Set<import('../react/action-scope').ActionScope>;
         w?: PromiseLike<unknown>;
+        u?: (() => void) | undefined;
     };
     hr?: Node | undefined; // Hydration recovery container.
     ri?: boolean; // React-compatible hydration IDs.
     c: Element | DocumentFragment;
     r: Fiber;
     p: Set<Fiber>;
-    s: boolean;
+    s: boolean | (() => void); // Development host callbacks carry their own identity.
     u?: (() => void) | undefined;
     er?: Array<{
         error: unknown;
         stack: string;
+        ownerStack?: string | null;
     }> | undefined;
     eb?: boolean;
     sp?: boolean;
@@ -95,7 +99,7 @@ export interface FiberRoot {
     a?: boolean;
     fr?: boolean;
 }
-export function createFiber(tag: FiberTag, type: any, key: string | null): Fiber {
+export function createFiber(tag: FiberTag, type: any, key: string | null, parent: Fiber | null = null): Fiber {
     return {
         t: tag,
         type,
@@ -106,7 +110,7 @@ export function createFiber(tag: FiberTag, type: any, key: string | null): Fiber
         b: null,
         i: null,
         n: null,
-        p: null,
+        p: parent,
         c: null,
         s: null,
         h: null,

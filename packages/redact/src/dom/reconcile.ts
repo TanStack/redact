@@ -1,9 +1,12 @@
+import { isTextContent } from '../core/functions';
+import { devToolsMetadata, readOwnerStack, runWithOwnerStack } from '../core/devtools';
 import { getRootContainer } from './root-internal';
 export { getHostParent, findRoot, getAnchor, firstDomNode } from './tree';
 export { isThenable } from '../core/functions';
 import { HOOK_BAILOUT, renderWithHooks } from './dispatcher';
 import { isString } from "../core/functions";
-import { getHostParent, findRoot, getAnchor, firstDomNode } from './tree';
+import { getHostParent, findRoot, getAnchor, firstDomNode, visitChildren } from './tree';
+export { visitChildren } from './tree';
 import { resourceKind } from '../core/resource-hints';
 import { ReactSharedInternals, REACT_LAZY_TYPE, REACT_STRICT_MODE_TYPE, REACT_PROFILER_TYPE, REACT_VIEW_TRANSITION_TYPE, } from '../react';
 import { componentStack } from './error-info';
@@ -12,13 +15,13 @@ export { deferHydration } from './features/hydration';
 import { m as markTransitionUpdate, d as deferTransition, c as cancelTransitions, l as deferTransitionLayout, p as deferTransitionPassive } from './features/view-transition';
 import { clearAttributes, clearHostContainer, documentMetadataParent, documentSingleton, DOCUMENT_HEAD_TAGS } from './document-metadata';
 import { acquireResource } from './resources';
-import { a as transitionRender, p as hasTransition, t as flushTransitions, c as cancelPendingTransitions } from './features/suspense-runtime';
+import { a as transitionRender, p as hasTransition, t as flushTransitions, c as cancelPendingTransitions, s as scheduleTransitionRoot, pendingSuspenseWork } from './features/suspense-runtime';
 import { commitFragmentRef, placeFragmentCommits, updateFragmentHost, refreshFragmentInstances } from './features/fragment-refs';
 import { isObject } from '../core/functions';
 import { FiberTag, createFiber, REACT_ELEMENT_TYPE, REACT_LEGACY_ELEMENT_TYPE, REACT_FRAGMENT_TYPE, type Fiber, type FiberRoot, type ReactElement, type ReactNode, type Effect, type Hook, } from '../core';
 import { createHostNode, setProp } from './dom';
-import { rememberRefreshRender, scheduleRefreshRoot, commitRefreshRoot, failRefreshRoot, failRefreshBoundary, resolveRefreshType, sameRefreshFamily, needsRefreshRemount } from './refresh';
-import { forkId, assignReactIds, deferHydration, finishHydration, adoptHostDom, adoptTextDom, setHydrationCursor, getHydrationCursor, clearHydrationCursor, findHostParent as findHydrationHost, abortHydration, recoverHydration, isHydrationBailout, resumeHydration, } from './features/hydration';
+import { isRefreshing, rememberRefreshRender, scheduleRefreshRoot, commitRefreshRoot, failRefreshRoot, failRefreshBoundary, resolveRefreshType, sameRefreshFamily, needsRefreshRemount } from './refresh';
+import { supportsHydration, forkId, assignReactIds, deferHydration, queueHydrationEnd, finishHydration, adoptHostDom, adoptTextDom, setHydrationCursor, getHydrationCursor, clearHydrationCursor, findHostParent as findHydrationHost, abortHydration, recoverHydration, isHydrationBailout, resumeHydration, } from './features/hydration';
 import { rememberRetainedEffect, setRetainedFlag, disconnectClass } from './retained-effects';
 import { readThenable } from '../react/thenable';
 import { bindForm } from './form-actions';
@@ -59,15 +62,17 @@ function tagForType(type: any, fallback = FiberTag.Host): FiberTag {
 export function registerElementMarker(sym: symbol): void {
     ACCEPTED_ELEMENT_MARKERS.add(sym);
 }
+function visitSiblingRange(start: Node | null, end: Node | null, visit: (node: Node) => void): void {
+    for (let node = start; node;) {
+        const next = node.nextSibling;
+        visit(node);
+        if (node === end) break;
+        node = next;
+    }
+}
 function collectHostDoms(fiber: Fiber, out: Node[]): void {
     if (fiber.t === FiberTag.Suspense && fiber.b?.w) {
-        let node: Node | null = fiber.b.b;
-        while (node) {
-            out.push(node);
-            if (node === fiber.b.e)
-                break;
-            node = node.nextSibling;
-        }
+        visitSiblingRange(fiber.b.b, fiber.b.e, node => out.push(node));
         return;
     }
     if (fiber.t <= FiberTag.Text) {
@@ -77,15 +82,13 @@ function collectHostDoms(fiber: Fiber, out: Node[]): void {
     }
     if (fiber.t === FiberTag.Portal)
         return;
-    let c = fiber.c;
-    while (c) {
-        collectHostDoms(c, out);
-        c = c.s;
-    }
-    if (fiber.t === FiberTag.Suspense && fiber.b?.f)
-        collectHostDoms(fiber.b.f, out);
+    if (fiber.t === FiberTag.Suspense && fiber.b?.b)
+        out.push(fiber.b.b);
+    visitChildren(fiber, collectHostDoms, out);
+    if (fiber.t === FiberTag.Suspense && fiber.b?.e)
+        out.push(fiber.b.e);
 }
-function stageCommit(fiber: Fiber, work: Effect | (() => void), ref = false): void {
+export function stageCommit(fiber: Fiber, work: Effect | (() => void), ref = false): void {
     let entries = stagedCommits.get(fiber);
     if (!entries) {
         stagedCommits.set(fiber, entries = []);
@@ -93,14 +96,10 @@ function stageCommit(fiber: Fiber, work: Effect | (() => void), ref = false): vo
     entries.push([fiber, work, ref]);
 }
 function markPendingDeletion(fiber: Fiber, deleted: Fiber[]): void {
-    if (fiber.pd)
-        return;
+    if (fiber.pd) return;
     fiber.pd = true;
     deleted.push(fiber);
-    for (let child = fiber.c; child; child = child.s)
-        markPendingDeletion(child, deleted);
-    if (fiber.t === FiberTag.Suspense && fiber.b?.f)
-        markPendingDeletion(fiber.b.f, deleted);
+    visitChildren(fiber, markPendingDeletion, deleted);
 }
 function resolvedType(type: any): any {
     return type?.$$typeof === REACT_LAZY_TYPE ? resolvedType(type._init(type._payload))
@@ -110,7 +109,7 @@ export function childrenToArray(children: ReactNode): NormalizedChild[] {
     const out: NormalizedChild[] & {
         ip?: bigint[];
     } = [];
-    const ids = currentRoot?.h && currentRoot.ri ? [] as bigint[] : undefined;
+    const ids = (supportsHydration && currentRoot?.h) && currentRoot.ri ? [] as bigint[] : undefined;
     pushChildren(children, out, ids);
     if (ids)
         out.ip = ids;
@@ -121,13 +120,9 @@ export function childrenToArray(children: ReactNode): NormalizedChild[] {
 // ---------------------------------------------------------------------------
 export const fiberDepth = (fiber: Fiber): number => (fiber.d ??= fiber.p ? fiberDepth(fiber.p) + 1 : 0);
 function pushChildren(node: ReactNode, out: NormalizedChild[], ids?: bigint[], path = 1n): void {
-    if (node == null || typeof node === 'boolean')
-        return;
-    if (isString(node) || typeof node === 'number') {
-        if (node !== '') {
-            out.push('' + node);
-            ids?.push(path);
-        }
+    if (node == null || typeof node === 'boolean' || isTextContent(node)) {
+        out.push(node == null || typeof node === 'boolean' || node === '' ? null : '' + node);
+        ids?.push(path);
         return;
     }
     if (Array.isArray(node)) {
@@ -182,6 +177,7 @@ function captureRootError(root: FiberRoot, stack: string, error: unknown): void 
     if (!errors.length)
         root.u = undefined;
     errors.push({ error, stack });
+    if (process.env.NODE_ENV !== 'production') errors[errors.length - 1]!.ownerStack = devToolsMetadata.errorStack ?? null;
     scheduleUpdate(root.r);
 }
 function captureError(capture: RenderErrorCapture): void {
@@ -279,34 +275,25 @@ export function syncRefIfChanged(fiber: Fiber, value: any): void {
     else if (ref && isObject(ref) && ref.current !== value)
         attachRef(fiber, value);
 }
-export function unmountAllChildren(parent: Fiber): void {
-    let c = parent.c;
-    while (c) {
-        const next = c.s;
-        removeFiber(c);
-        c = next;
+export function unmountAllChildren(parent: Fiber, remove = true): void {
+    let child = parent.c;
+    while (child) {
+        const next = child.s;
+        removeFiber(child, remove);
+        child = next;
     }
     parent.c = null;
 }
 function fiberFromChild(child: Exclude<NormalizedChild, null>, parent: Fiber): Fiber {
     const text = isString(child);
     const type = text ? null : process.env.NODE_ENV !== 'production' ? resolveRefreshType(child.type) : child.type;
-    const fiber = createFiber(text ? FiberTag.Text : tagForType(type), type, text ? null : child.key ?? null);
+    const fiber = createFiber(text ? FiberTag.Text : tagForType(type), type, text ? null : child.key ?? null, parent);
     fiber.ref = text ? null : (child as any).ref ?? null;
     fiber.v = text ? child : child.props;
     if (process.env.NODE_ENV !== 'production' && !text) rememberDevToolsFiber(fiber, child);
-    fiber.p = parent;
     if (currentCommit?.c.length)
         onCommitRollback(() => { fiber.u = true; });
     return fiber;
-}
-function getDocumentInsertionParent(parent: Node, node: Node): HTMLElement | null {
-    if (parent.nodeType !== 9 || node.nodeType !== 1)
-        return null;
-    const tag = (node as Element).tagName.toLowerCase();
-    if (tag === 'html')
-        return null;
-    return DOCUMENT_HEAD_TAGS.test(tag) ? (parent as Document).head : (parent as Document).body;
 }
 // ---------------------------------------------------------------------------
 // Rendering per fiber tag
@@ -317,7 +304,13 @@ export type TypeMatcher = (type: any, marker: any) => FiberTag | null;
 // renderer via installRenderer(); unregistered features render as no-ops. The
 // initial registrations below rely on function-declaration hoisting — every
 // render* function is declared with `function` later in this file.
-const RENDERERS: Array<RenderFn | undefined> = new Array(13);
+const RENDERERS: Partial<Record<FiberTag, RenderFn>> = {
+    [FiberTag.Host]: renderHost,
+    [FiberTag.Text]: renderText,
+    [FiberTag.Function]: renderFunction,
+    [FiberTag.Fragment]: renderFragment,
+    [FiberTag.Resource]: renderHost,
+};
 // Element-marker allowlist for child normalization (pushChildren). Core-always
 // markers are seeded here; features add their own via registerElementMarker.
 const ACCEPTED_ELEMENT_MARKERS = new Set<symbol>([
@@ -328,21 +321,37 @@ const ACCEPTED_ELEMENT_MARKERS = new Set<symbol>([
 // fallback branch. Features register here for element types that aren't
 // marker-based (e.g. Portal, where element.type IS the symbol).
 const TYPE_MATCHERS: TypeMatcher[] = [];
-function renderUpdates(root: FiberRoot, pending: Fiber[]): void {
+function renderUpdates(root: FiberRoot, pending: Fiber[], update?: () => void): void {
     pending.sort((a, b) => fiberDepth(a) - fiberDepth(b));
     if (transitionRender)
         for (const fiber of pending)
             fiber.g = true;
+    update?.();
+    let suspended: Set<Fiber> | undefined;
     for (const fiber of pending) {
         if (!fiber.g || fiber.u || fiber.pd)
             continue;
-        if (!transitionRender) {
-            if (fiber.bt && hasTransition?.(fiber))
+        // A failed ancestor attempt restored old child props. Retry that boundary
+        // top-down before processing independently queued descendants.
+        if (suspended) {
+            let suspendedParent = fiber.p;
+            while (suspendedParent && !suspended.has(suspendedParent))
+                suspendedParent = suspendedParent.p;
+            if (suspendedParent)
+                continue;
+        }
+        // An ancestor earlier in this batch may have retained this subscriber.
+        if (fiber.su) {
+            scheduleUpdate(fiber);
+            continue;
+        }
+        if (!transitionRender && fiber.bt) {
+            if (hasTransition?.(fiber))
                 continue;
             let ancestor = fiber.p;
             while (ancestor && !ancestor.bs)
                 ancestor = ancestor.p;
-            if (ancestor && fiber.bt)
+            if (ancestor)
                 continue;
         }
         const boundary = root.eb && findErrorBoundary(fiber);
@@ -354,6 +363,7 @@ function renderUpdates(root: FiberRoot, pending: Fiber[]): void {
             if (error instanceof RenderSuspenseCapture) {
                 rewindCommit(checkpoint);
                 error.b.b.u = true;
+                (suspended ||= new Set()).add(error.b);
                 scheduleUpdate(error.b);
                 continue;
             }
@@ -421,20 +431,27 @@ function sameType(fiber: Fiber, child: Exclude<NormalizedChild, null>): boolean 
 // rerenders of the memoized fiber itself (hook update / subscribed store),
 // where props haven't changed by definition.
 export const getForceRerenderingFiber = (): Fiber | null => (forceRerenderingFiber);
-installRenderer(FiberTag.Text, renderText);
-installRenderer(FiberTag.Host, renderHost);
-installRenderer(FiberTag.Resource, renderHost);
-installRenderer(FiberTag.Function, renderFunction);
-installRenderer(FiberTag.Fragment, renderFragment);
 function placeDomsInOrder(doms: Node[], domParent: Node): void {
     // Document siblings can be projected into head or body by the HTML parser.
     // Keep them in their physical container when their logical parent is Document.
     if (domParent.nodeType === 9) {
         const doc = domParent as Document;
-        const bodyNodes = doms.filter(node => getDocumentInsertionParent(doc, node) === doc.body);
+        const bodyNodes: Node[] = [];
+        doms = doms.filter(node => {
+            if (node.nodeType !== 1)
+                return true;
+            const tag = (node as Element).tagName.toLowerCase();
+            if (tag === 'html')
+                return true;
+            if (DOCUMENT_HEAD_TAGS.test(tag))
+                return !doc.head;
+            if (!doc.body)
+                return true;
+            bodyNodes.push(node);
+            return false;
+        });
         if (bodyNodes.length)
             placeDomsInOrder(bodyNodes, doc.body);
-        doms = doms.filter(node => !getDocumentInsertionParent(doc, node));
     }
     // Build fresh siblings in document order so native controls choose the first option.
     if (doms.every(node => !node.parentNode)) {
@@ -468,7 +485,7 @@ export function handleErrorInRender(fiber: Fiber, err: any): void {
         throw err;
     stagedCommits.delete(fiber);
     removeEffects(candidate => candidate === fiber);
-    if (currentRoot?.h && findHydrationHost(fiber).hc) {
+    if ((supportsHydration && currentRoot?.h) && findHydrationHost(fiber).hc) {
         abortHydration(err, fiber);
     }
     // Bubble to nearest class boundary with getDerivedStateFromError / componentDidCatch
@@ -485,8 +502,10 @@ export function handleErrorInRender(fiber: Fiber, err: any): void {
     const root = currentRoot ?? findRoot(fiber);
     if (root && currentCommit && (flushing || root.ue))
         throw new RenderErrorCapture(root.r, err, fiber);
-    if (root?.ue)
-        root.ue(err, { componentStack: componentStack(fiber) });
+    if (root?.ue) {
+        if (process.env.NODE_ENV !== 'production') runWithOwnerStack(readOwnerStack(fiber), () => root.ue!(err, { componentStack: componentStack(fiber) }));
+        else root.ue(err, { componentStack: componentStack(fiber) });
+    }
     else
         throw err;
 }
@@ -497,9 +516,10 @@ export function handleCommitError(fiber: Fiber, error: unknown): void {
         return;
     }
     const root = findRoot(fiber);
-    if (root)
-        captureRootError(root, componentStack(fiber), error);
-    else
+    if (root) {
+        if (process.env.NODE_ENV !== 'production') runWithOwnerStack(readOwnerStack(fiber), () => captureRootError(root, componentStack(fiber), error));
+        else captureRootError(root, componentStack(fiber), error);
+    } else
         queueMicrotask(() => { throw error; });
 }
 export function invokeCommit<T>(fiber: Fiber | undefined, callback: () => T): T | undefined {
@@ -549,16 +569,13 @@ function collectChildren(parent: Fiber): Fiber[] {
 function removeEffects(matches: (fiber: Fiber) => boolean): void {
     for (const queue of effectQueues) {
         for (let index = queue.length - 1; index >= 0; index--) {
-            if (matches(queue[index]![0]))
-                (function (queue: Array<[
-                    Fiber,
-                    Effect
-                ] | LayoutCommit>, index: number): void {
-                    const entry = queue[index]!;
-                    queue.splice(index, 1);
-                    if (currentCommit?.c.length)
-                        onCommitRollback(() => { queue.splice(index, 0, entry); });
-                })(queue, index);
+            const entry = queue[index]!;
+            if (!matches(entry[0])) continue;
+            queue.splice(index, 1);
+            if (currentCommit?.c.length) {
+                const position = index;
+                onCommitRollback(() => { queue.splice(position, 0, entry); });
+            }
         }
     }
 }
@@ -570,9 +587,6 @@ function renderText(fiber: Fiber): void {
     if (fiber.n && fiber.m !== null && !fiber.n.parentNode &&
         domParent.firstChild?.nodeType === 3 && !domParent.firstChild.nextSibling) {
         fiber.n = domParent.firstChild;
-        queueText(fiber.n as Text, text);
-        fiber.m = text;
-        return;
     }
     // Identity-unchanged fast path: skip the native Text.data write entirely.
     if (fiber.n && fiber.m === text)
@@ -601,6 +615,7 @@ function renderText(fiber: Fiber): void {
 // readContext never walks the tree because no Provider fibers exist).
 // ---------------------------------------------------------------------------
 export interface Capabilities {
+    o?: (fiber: Fiber) => boolean;
     h: (fiber: Fiber, thenable: Promise<any>) => void;
     c: (fiber: Fiber, ctx: any) => any;
     i: (fiber: Fiber) => boolean;
@@ -642,7 +657,7 @@ export function scheduleRootRender(root: FiberRoot, render: () => void): void {
     if (process.env.NODE_ENV !== 'production')
         rememberRefreshRender(root, render);
     markTransitionUpdate && markTransitionUpdate(root);
-    root.u = render;
+    if (!scheduleTransitionRoot?.(root, render)) root.u = render;
     pendingRoots.add(root);
     if (isBatching)
         return;
@@ -653,8 +668,10 @@ export function scheduleRootRender(root: FiberRoot, render: () => void): void {
 }
 export class RenderErrorCapture {
     s: string;
+    declare o?: string | null;
     constructor(public b: Fiber, public e: unknown, source: Fiber = b) {
         this.s = componentStack(source);
+        if (process.env.NODE_ENV !== 'production') this.o = readOwnerStack(source);
     }
 }
 function flushRootErrors(root: FiberRoot): void {
@@ -669,10 +686,12 @@ function flushRootErrors(root: FiberRoot): void {
                 if (process.env.NODE_ENV !== 'production' && ReactSharedInternals.A) {
                     ReactSharedInternals.A.push(() => { throw captured.error; });
                 }
-                else if (root.ue)
-                    root.ue(captured.error, { componentStack: captured.stack });
-                else if (isFunction(reportError))
-                    reportError(captured.error);
+                else if (root.ue) {
+                    if (process.env.NODE_ENV !== 'production') runWithOwnerStack(captured.ownerStack ?? null, () => root.ue!(captured.error, { componentStack: captured.stack }));
+                    else root.ue(captured.error, { componentStack: captured.stack });
+                }
+                else if (isFunction(globalThis.reportError))
+                    globalThis.reportError(captured.error);
                 else
                     queueMicrotask(() => { throw captured.error; });
             }
@@ -718,11 +737,13 @@ function flushPending(): void {
         flushing = false;
     }
 }
-export function batchedUpdates<T>(fn: () => T): T {
+export function batchedUpdates<T>(fn: () => T): T;
+export function batchedUpdates<A, T>(fn: (arg: A) => T, arg: A): T;
+export function batchedUpdates<T>(fn: (arg: any) => T, arg?: any): T {
     const wasBatching = isBatching;
     isBatching = true;
     try {
-        return fn();
+        return fn(arg);
     }
     finally {
         isBatching = wasBatching;
@@ -738,13 +759,13 @@ export function batchedUpdates<T>(fn: () => T): T {
  * Mutates parent.c and the sibling chain.
  * DOM placement runs after mutations and before layout effects.
  */
-export function reconcileChildren(parent: Fiber, nodes: Parameters<typeof reconcile>[1], _domParent: Node, _anchor: Node | null): void { reconcile(parent, nodes.some(node => node == null) ? Object.assign(nodes.filter(node => node != null), { ip: (nodes as any).ip }) : nodes); }
+export function reconcileChildren(parent: Fiber, nodes: Parameters<typeof reconcile>[1], _domParent: Node, _anchor: Node | null): void { reconcile(parent, nodes); }
 export function installRenderer(tag: FiberTag, fn: RenderFn): void {
     RENDERERS[tag] = fn;
 }
 function findErrorBoundary(fiber: Fiber): Fiber | null {
     for (let parent = fiber.p; parent; parent = parent.p) {
-        if (parent.u || parent.pd)
+        if (parent.u || parent.pd || parent.br)
             continue;
         const instance = parent.i;
         if (instance?._f === parent && (parent.b?.b?.getDerivedStateFromError || instance.componentDidCatch))
@@ -780,70 +801,71 @@ function queueUnmount(fiber: Fiber, remove: boolean): void {
 export function runEffects(root: FiberRoot): void {
     if (root.fr)
         refreshFragmentInstances(root);
-    if (effectQueues.some(queue => queue.length))
-        (function (): void {
-            const batches = effectQueues.map(queue => queue.splice(0));
-            const [batch, insertion, layout] = batches as [
-                Array<[
-                    Fiber,
-                    Effect
-                ]>,
-                Array<[
-                    Fiber,
-                    Effect
-                ]>,
-                LayoutCommit[]
-            ];
-            if (currentCommit?.c.length)
-                onCommitRollback(() => {
-                    // A nested render can drain these queues before an enclosing attempt
-                    // fails. Reuse the captured batches, then older checkpoints trim tails.
-                    effectQueues.forEach((queue, index) => queue.unshift(...batches[index]!));
-                });
-            queueCommitEffects(() => {
+    if (effectQueues.some(queue => queue.length)) {
+        const batches = effectQueues.map(queue => queue.splice(0));
+        const [batch, insertion, layout] = batches as [
+            Array<[
+                Fiber,
+                Effect
+            ]>,
+            Array<[
+                Fiber,
+                Effect
+            ]>,
+            LayoutCommit[]
+        ];
+        if (currentCommit?.c.length)
+            onCommitRollback(() => {
+                // A nested render can drain these queues before an enclosing attempt
+                // fails. Reuse the captured batches, then older checkpoints trim tails.
+                effectQueues.forEach((queue, index) => queue.unshift(...batches[index]!));
+            });
+        queueCommitEffects(() => {
+            if (process.env.NODE_ENV !== 'production') measureDevToolsLayout(root, () => {
+                for (const [fiber, effect] of insertion) runEffect(fiber, effect);
+            });
+            else for (const [fiber, effect] of insertion) runEffect(fiber, effect);
+            if (layout.length) {
                 if (process.env.NODE_ENV !== 'production') measureDevToolsLayout(root, () => {
-                    for (const [fiber, effect] of insertion) runEffect(fiber, effect);
-                });
-                else for (const [fiber, effect] of insertion) runEffect(fiber, effect);
-                if (layout.length) {
-                    if (process.env.NODE_ENV !== 'production') measureDevToolsLayout(root, () => {
-                        for (const [fiber, work] of layout) {
-                            if (!isFunction(work) && !fiber.u && !isActivityHidden(fiber) && !layoutIsDisconnected(fiber)) work.d?.();
-                        }
-                    });
-                    else for (const [fiber, work] of layout) {
+                    for (const [fiber, work] of layout) {
                         if (!isFunction(work) && !fiber.u && !isActivityHidden(fiber) && !layoutIsDisconnected(fiber)) work.d?.();
                     }
-                    const runLayout = () => {
-                        for (const [fiber, work] of layout) {
-                            if (!isFunction(work))
-                                runEffect(fiber, work);
-                            else if (!fiber.u && !isActivityHidden(fiber) && !layoutIsDisconnected(fiber)) {
-                                invokeCommit(fiber, work);
-                            }
-                        }
-                    };
-                    if (process.env.NODE_ENV !== 'production') {
-                        const measured = wrapDevToolsLayout(root, runLayout);
-                        if (!(deferTransitionLayout && deferTransitionLayout(measured))) measured();
-                    } else if (!(deferTransitionLayout && deferTransitionLayout(runLayout))) runLayout();
+                });
+                else for (const [fiber, work] of layout) {
+                    if (!isFunction(work) && !fiber.u && !isActivityHidden(fiber) && !layoutIsDisconnected(fiber)) work.d?.();
                 }
-                // Passive fx on microtask
-                if (batch.length) {
-                    const passive = () => {
-                        for (const [fiber, effect] of batch)
-                            runEffect(fiber, effect);
-                    };
-                    if (process.env.NODE_ENV !== 'production') {
-                        const measured = wrapDevToolsPassive(root, passive);
-                        if (!(deferTransitionPassive && deferTransitionPassive(measured))) {
-                            if (ReactSharedInternals.A) ReactSharedInternals.A.push(measured);
-                            else queueMicrotask(measured);
+                const runLayout = () => {
+                    for (const [fiber, work] of layout) {
+                        if (!isFunction(work))
+                            runEffect(fiber, work);
+                        else if (!fiber.u && !isActivityHidden(fiber) && !layoutIsDisconnected(fiber)) {
+                            invokeCommit(fiber, work);
                         }
-                    } else if (!(deferTransitionPassive && deferTransitionPassive(passive))) queueMicrotask(passive);
-                }
-            });
-        })();
+                    }
+                };
+                if (process.env.NODE_ENV !== 'production') {
+                    const measured = wrapDevToolsLayout(root, runLayout);
+                    if (!(deferTransitionLayout && deferTransitionLayout(measured))) measured();
+                } else if (!(deferTransitionLayout && deferTransitionLayout(runLayout))) runLayout();
+            }
+            // Passive fx on microtask
+            if (batch.length) {
+                const passive = () => {
+                    for (const [fiber, effect] of batch)
+                        if (!fiber.u && !isActivityHidden(fiber) && !activityIsDisconnected(fiber)) effect.d?.();
+                    for (const [fiber, effect] of batch)
+                        runEffect(fiber, effect);
+                };
+                if (process.env.NODE_ENV !== 'production') {
+                    const measured = wrapDevToolsPassive(root, passive);
+                    if (!(deferTransitionPassive && deferTransitionPassive(measured))) {
+                        if (ReactSharedInternals.A) ReactSharedInternals.A.push(measured);
+                        else queueMicrotask(measured);
+                    }
+                } else if (!(deferTransitionPassive && deferTransitionPassive(passive))) queueMicrotask(passive);
+            }
+        });
+    }
 }
 function renderFragment(fiber: Fiber): void {
     const props = fiber.v ?? {};
@@ -884,6 +906,8 @@ export function renderRoot(root: FiberRoot, children: ReactNode): void {
     finally {
         currentRoot = null;
     }
+    // Layout effects can synchronously update stores, after hydration has ended.
+    queueHydrationEnd?.(root);
     runEffects(root);
     if (process.env.NODE_ENV !== 'production')
         commitRefreshRoot(root);
@@ -898,17 +922,6 @@ export function renderRoot(root: FiberRoot, children: ReactNode): void {
 // ---------------------------------------------------------------------------
 export const readContext = (fiber: Fiber, ctx: any): any => (CAPABILITIES.c(fiber, ctx));
 function rerenderFiber(fiber: Fiber, root: FiberRoot): void {
-    if (!fiber.g)
-        return;
-    // Skip fibers that were um between scheduling and flush. Without this,
-    // the flush loop re-enters a zombie fiber whose .p is still set; its
-    // render mounts fresh DOM into the old parent's still-attached DOM (since
-    // removeFiber only clears fiber.c, not fiber.p). Visible as route
-    // content from a previous location staying on screen after nav, because a
-    // pending rerender on the old route's LibraryLandingPage (um during
-    // Outlet's shallow-first render) still fires from root.pending.
-    if (fiber.u || fiber.pd)
-        return;
     // Clear BEFORE rendering so a scheduleUpdate() triggered mid-render (e.g.
     // error boundary catching a descendant throw) marks us dy for the next
     // flush iteration instead of being wiped out when render() completes.
@@ -965,7 +978,7 @@ function renderHost(fiber: Fiber): void {
     const isTextarea = !isSvg && type === 'textarea';
     const deferValue = isSelect || isInput || isTextarea;
     let hydrated = false;
-    if (!fiber.n) {
+    if (!hadDom) {
         hydrated = currentRoot?.h ? adoptHostDom(fiber, fiber.p!) : false;
         if (!hydrated && singleton) {
             fiber.n = singleton;
@@ -979,10 +992,21 @@ function renderHost(fiber: Fiber): void {
             applyHostProps(fiber.n as Element, props, undefined, isSvg, isInput, isTextarea, deferValue);
         }
         updateFragmentHost(fiber, true);
+        if (!hydrated && props.autoFocus && !isSvg && (deferValue || type === 'button'))
+            scheduleLifecycle(fiber, () => (fiber.n as HTMLElement).focus());
         attachRef(fiber, fiber.n);
     }
     else if (prev !== props) {
         queueMutation(() => applyHostProps(fiber.n as Element, props, prev, isSvg, isInput, isTextarea, deferValue));
+    }
+    if (process.env.NODE_ENV !== 'production') {
+        const node = fiber.n!;
+        const previous = devToolsMetadata.hosts.get(node);
+        onCommitRollback(() => {
+            if (previous) devToolsMetadata.hosts.set(node, previous);
+            else devToolsMetadata.hosts.delete(node);
+        });
+        devToolsMetadata.hosts.set(node, fiber);
     }
     if (type === 'form')
         queueMutation(() => bindForm(fiber, handleCommitError));
@@ -1012,6 +1036,7 @@ export function renderNode(fiber: Fiber): void {
                         siblings[i]!.s = siblings[i + 1] ?? null;
                 });
                 const next = fiberFromChild({ $$typeof: REACT_ELEMENT_TYPE, type: fiber.type, key: fiber.key, ref: fiber.ref, props: fiber.v }, parent);
+                if (fiber.ix !== undefined) next.ix = fiber.ix;
                 next.s = fiber.s;
                 const previous = siblings[siblings.indexOf(fiber) - 1];
                 if (previous)
@@ -1022,6 +1047,13 @@ export function renderNode(fiber: Fiber): void {
                 return next;
             })(fiber);
         fiber.type = resolveRefreshType(fiber.type);
+    }
+    // Stable JSX can keep component work while independently queued descendants run.
+    if (fiber.t === FiberTag.Function && fiber.m !== null && fiber.v === fiber.m && !fiber.g && fiber !== forceRerenderingFiber &&
+        !(supportsHydration && currentRoot?.h) && !fiber.ad && !CAPABILITIES.o?.(fiber) &&
+        (process.env.NODE_ENV === 'production' || !isRefreshing(fiber))) {
+        renderPendingChildren(fiber);
+        return;
     }
     // Memo consumes pending state when it delegates to its inner renderer.
     if (fiber.t !== FiberTag.Memo)
@@ -1038,10 +1070,10 @@ export function renderNode(fiber: Fiber): void {
     }
     catch (error) {
         stagedCommits.delete(fiber);
-        if (currentRoot?.h && !findErrorBoundary(fiber) || error instanceof RenderErrorCapture || error instanceof RenderSuspenseCapture || isHydrationBailout(error))
+        if ((supportsHydration && currentRoot?.h) && !findErrorBoundary(fiber) || error instanceof RenderErrorCapture || error instanceof RenderSuspenseCapture || isHydrationBailout(error))
             throw error;
         if (isThenable(error)) {
-            if (currentRoot?.h)
+            if ((supportsHydration && currentRoot?.h))
                 throw error;
             handleSuspended(fiber, error);
         }
@@ -1060,128 +1092,75 @@ export function renderNode(fiber: Fiber): void {
  * Mutates parent.c and the sibling chain.
  * Mounts new host DOM into `domParent` before `anchor` (or appends if anchor === null).
  */
+function indexChildren(parent: Fiber, next: Fiber | null): Map<string | number, Fiber> {
+    const children: Fiber[] = [];
+    const remaining = new Map<string | number, Fiber>();
+    // Snapshot the whole chain, indexing only the suffix still available for matching.
+    for (let child = parent.c; child; child = child.s) {
+        children.push(child);
+        if (child === next) {
+            remaining.set(child.key ?? child.ix!, child);
+            next = child.s;
+        }
+    }
+    rememberChildList(parent, children);
+    return remaining;
+}
 export function reconcile(parent: Fiber, newChildren: NormalizedChild[]): void {
     // Keep positional updates allocation-free. Only a structural difference
     // needs the key index and deletion set; both paths share the same writes.
     let next = parent.c;
     let previous: Fiber | null = null;
-    let existing: Array<Fiber | null> | undefined;
-    let keyed: Record<string, number> | undefined;
-    let existingIdx = 0;
-    let budget = 0;
-    const hydrating = !!currentRoot?.h;
+    let remaining: Map<string | number, Fiber> | undefined;
+    const hydrating = !!(supportsHydration && currentRoot?.h);
     for (let i = 0; i < newChildren.length; i++) {
-        const child = newChildren[i]!;
-        let match: Fiber | null = null;
-        let matchIndex = -1;
-        if (!existing && !hydrating && next && sameType(next, child)) {
+        const child = newChildren[i];
+        if (child == null) continue;
+        let match: Fiber | undefined;
+        if (!remaining && !hydrating && next && next.ix === i && sameType(next, child)) {
             match = next;
             next = next.s;
-            existingIdx++;
-        }
-        else {
-            if (!existing) {
-                existing = collectChildren(parent);
-                rememberChildList(parent, existing.slice() as Fiber[]);
-                if (existing.length) {
-                    keyed = Object.create(null);
-                    for (let index = 0; index < existing.length; index++) {
-                        const fiber = existing[index]!;
-                        if (fiber.key == null)
-                            budget--;
-                        else if (index >= existingIdx)
-                            keyed![fiber.key] = index;
-                        if (index < existingIdx)
-                            existing[index] = null;
-                    }
-                }
-                budget += newChildren.length;
+        } else {
+            if (!remaining) {
+                remaining = indexChildren(parent, next);
             }
-            if (!isString(child) && child.key != null) {
-                const index = keyed?.[child.key];
-                const candidate = index === undefined ? null : existing[index];
-                if (process.env.NODE_ENV !== 'production' && candidate && sameRefreshFamily(candidate.type, child.type))
-                    candidate.type = child.type;
-                if (candidate && sameType(candidate, child)) {
-                    match = candidate;
-                    matchIndex = index!;
-                }
-            }
-            if (!match) {
-                while (existingIdx < existing.length) {
-                    const candidate = existing[existingIdx]!;
-                    if (!candidate || candidate.key != null) {
-                        existingIdx++;
-                        continue;
-                    }
-                    if (sameType(candidate, child)) {
-                        match = candidate;
-                        matchIndex = existingIdx++;
-                        break;
-                    }
-                    if (budget > 0)
-                        break;
-                    existingIdx++;
-                    budget++;
-                }
-            }
-            if (match) {
-                existing[matchIndex] = null;
+            const key = isString(child) ? i : child.key ?? i;
+            const candidate = remaining.get(key);
+            if (candidate && sameType(candidate, child)) {
+                match = candidate;
+                remaining.delete(key);
             }
         }
-        let fiber: Fiber;
+        const fiber = match ?? fiberFromChild(child, parent);
         if (match) {
-            fiber = match;
-            if (isString(child))
-                fiber.v = child;
+            if (isString(child)) fiber.v = child;
             else {
-                if (fiber.type !== child.type)
-                    fiber.t = tagForType(child.type);
+                if (fiber.type !== child.type) fiber.t = tagForType(child.type);
                 fiber.type = child.type;
                 fiber.v = child.props;
                 if (process.env.NODE_ENV !== 'production') rememberDevToolsFiber(fiber, child);
                 fiber.ref = (child as any).ref ?? null;
             }
         }
-        else {
-            fiber = fiberFromChild(child, parent);
-            if (budget > 0)
-                budget--;
-        }
-        if (existing) {
+        fiber.ix = i;
+        if (remaining) {
             fiber.p = parent;
-            if (previous)
-                previous.s = fiber;
-            else
-                parent.c = fiber;
+            if (previous) previous.s = fiber;
+            else parent.c = fiber;
         }
         previous = fiber;
     }
-    if (!existing && !next && !hydrating) {
-        renderChildChain(parent);
-        return;
+    if (!remaining && next)
+        remaining = indexChildren(parent, next);
+    if (remaining || hydrating) {
+        if (previous) previous.s = null;
+        else parent.c = null;
+        // Deletions must commit before replacement document roots are placed.
+        if (remaining)
+            for (const fiber of remaining.values()) removeFiber(fiber);
+        if (hydrating) assignReactIds(parent, newChildren);
     }
-    // A shorter positional list has a deletion suffix without a keyed lookup.
-    if (!existing && next) {
-        existing = collectChildren(parent);
-        rememberChildList(parent, existing.slice() as Fiber[]);
-        existing.fill(null, 0, existingIdx);
-    }
-    if (previous)
-        previous.s = null;
-    else
-        parent.c = null;
-    if (hydrating)
-        assignReactIds(parent, newChildren);
     renderChildChain(parent);
-    // Unmatched head nodes belong to server metadata and remain additive.
-    if (!(parent.t === FiberTag.Host && parent.type.toLowerCase() === 'head')) {
-        for (const fiber of existing ?? []) {
-            if (fiber) {
-                removeFiber(fiber);
-            }
-        }
-    }
 }
 // ---------------------------------------------------------------------------
 // Effects
@@ -1205,9 +1184,24 @@ const effectQueues: Array<Array<[
     Effect
 ] | LayoutCommit>> = [pendingEffects, pendingInsertionEffects, pendingCommits];
 let stagedCommits = new Map<Fiber, LayoutCommit[]>();
+export function renderPendingChildren(parent: Fiber): void {
+    visitChildren(parent, renderPendingFiber);
+}
+function renderPendingFiber(fiber: Fiber): void {
+    if (fiber.su) return;
+    if (fiber.g || CAPABILITIES.o?.(fiber)) renderNode(fiber);
+    else if (pendingSuspenseWork && fiber.t === FiberTag.Suspense) {
+        // Discover work without running it outside the boundary's suspension handler.
+        if (pendingSuspenseWork(fiber)) renderNode(fiber);
+    } else renderPendingChildren(fiber);
+}
+export function hasPendingFiber(fiber: Fiber): boolean {
+    if (fiber.su) return false;
+    if (fiber.g || CAPABILITIES.o?.(fiber)) return true;
+    return !!visitChildren(fiber, hasPendingFiber);
+}
 function renderChildChain(parent: Fiber): void {
-    for (let child = parent.c; child; child = child.s)
-        renderNode(child);
+    visitChildren(parent, renderNode, undefined, true);
     while (parent.t !== FiberTag.Host && parent.t !== FiberTag.Root && parent.t !== FiberTag.Portal)
         parent = parent.p!;
     queuePlacement(parent);
@@ -1225,8 +1219,7 @@ export function commitPlacements(parents: Iterable<Fiber>): void {
             continue;
         const domParent = parent.t === FiberTag.Host ? parent.n! : parent.t === FiberTag.Portal ? parent.v.container : parent.r!.c;
         const doms: Node[] = [];
-        for (let child = parent.c; child; child = child.s)
-            collectHostDoms(child, doms);
+        visitChildren(parent, collectHostDoms, doms, true);
         placeDomsInOrder(doms, domParent);
         const metadata = documentMetadataParent(parent);
         if (metadata && parent.n!.parentNode !== metadata)
@@ -1247,14 +1240,12 @@ export function removeFiber(fiber: Fiber, remove = true): void {
     if (fiber.t === FiberTag.Suspense && fiber.b?.b) {
         const state = fiber.b;
         state.b._reactRetry = undefined;
-        if (remove && state.w) {
-            let node: Node | null = state.b;
-            while (node) {
-                const next: Node | null = node.nextSibling;
-                (node as ChildNode).remove();
-                if (node === state.e)
-                    break;
-                node = next;
+        if (remove) {
+            if (state.w)
+                visitSiblingRange(state.b, state.e, node => (node as ChildNode).remove());
+            else {
+                state.b.remove();
+                state.e?.remove();
             }
         }
     }
@@ -1275,18 +1266,11 @@ export function removeFiber(fiber: Fiber, remove = true): void {
     }
     disconnectClass(fiber, true);
     // Detach ref
-    if (fiber.cr ?? fiber.ref)
-        detachRef(fiber.cr ?? fiber.ref, fiber);
+    detachRef(fiber.cr ?? fiber.ref, fiber);
     const singleton = !!fiber.n && fiber.n === documentSingleton(fiber);
     if (singleton && remove)
         clearAttributes(fiber.n as Element);
-    let c = fiber.c;
-    while (c) {
-        const next = c.s;
-        removeFiber(c, fiber.t === FiberTag.Portal || (remove && (singleton || fiber.t !== FiberTag.Host)));
-        c = next;
-    }
-    fiber.c = null;
+    unmountAllChildren(fiber, fiber.t === FiberTag.Portal || (remove && (singleton || fiber.t !== FiberTag.Host)));
     // Remove DOM if host
     if (!singleton && (remove || documentMetadataParent(fiber)) && (fiber.t <= FiberTag.Text) && fiber.n) {
         fiber.n.parentNode?.removeChild(fiber.n);
@@ -1296,13 +1280,13 @@ export function removeFiber(fiber: Fiber, remove = true): void {
 // layout work after its children, without another tree walk at commit time.
 export function flushFiberCommits(fiber: Fiber): void {
     const entries = stagedCommits.get(fiber);
-    if (!entries)
+    if (!entries || layoutIsDisconnected(fiber))
         return;
     stagedCommits.delete(fiber);
     if (placeFragmentCommits(fiber, entries, pendingCommits))
         return;
-    if (fiber.t === FiberTag.Class || fiber.i?._f === fiber)
-        entries.sort((a, b) => +a[2] - +b[2]);
+    // Commit phase, rather than the wrapper's fiber tag, determines order.
+    entries.sort((a, b) => +a[2] - +b[2]);
     for (const entry of entries)
         pendingCommits.push(entry);
 }
@@ -1347,12 +1331,21 @@ export function scheduleUpdate(fiber: Fiber): void {
     pendingRoots.add(root);
     if (isBatching)
         return;
+    // Act owns in-scope work even when a normal microtask is already pending.
+    if (process.env.NODE_ENV !== 'production' && ReactSharedInternals.A) {
+        ReactSharedInternals.A.push(flushPending);
+        return;
+    }
     if (!root.s) {
         root.s = true;
-        if (process.env.NODE_ENV !== 'production' && ReactSharedInternals.A)
-            ReactSharedInternals.A.push(flushPending);
-        else
-            queueMicrotask(flushPending);
+        if (process.env.NODE_ENV !== 'production') {
+            const scheduled = () => {
+                if (root.s === scheduled) flushPending();
+            };
+            root.s = scheduled;
+            queueMicrotask(scheduled);
+        }
+        else queueMicrotask(flushPending);
     }
 }
 setCommitCheckpointHook(() => {
@@ -1416,7 +1409,8 @@ export function recoverRootError(error: unknown, abort?: () => void): boolean {
     abort?.();
     discardPendingWork(root);
     discardPendingEffects(root);
-    captureRootError(root, error.s, error.e);
+    if (process.env.NODE_ENV !== 'production') runWithOwnerStack(error.o ?? null, () => captureRootError(root, error.s, error.e));
+    else captureRootError(root, error.s, error.e);
     return true;
 }
 // Memo, lazy and ref wrappers render through the same fiber. Always restore

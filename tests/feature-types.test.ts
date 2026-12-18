@@ -18,7 +18,8 @@ function generate(options: RedactOptions, { file = 'src/redact.gen.d.ts', makeSr
   if (makeSrc) mkdirSync(join(root, 'src'))
   const warnings: Array<string> = []
   try {
-    const plugin = [redact(options)].flat().find((p: any) => p.name === 'redact')
+    // A fixture config: the hook reads only root and logger.
+    const plugin: any = redact(options).find((p) => p.name === 'redact')
     plugin.configResolved({ root, logger: { warn: (message: string) => warnings.push(message) } })
     const path = join(root, file)
     return { source: existsSync(path) ? readFileSync(path, 'utf8') : null, warnings }
