@@ -1,157 +1,192 @@
-import { FiberTag, type Fiber, type ReactNode } from '../../../core'
-import { checkpointCommit, rewindCommit, queueBeforeMutation, queueMutation } from '../../commit'
-import { failRefreshBoundary } from '../../refresh'
-import {
-  registerRenderer,
-  reconcileChildren,
-  childrenToArray,
-  scheduleUpdate,
-  scheduleLifecycle,
-  isThenable,
-  handleSuspended,
-  handleErrorInRender,
-  readContext,
-  attachRef,
-  syncRefIfChanged,
-  isActivityHidden,
-  layoutIsDisconnected,
-  RenderErrorCapture,
-  handleCommitError,
-} from '../../reconcile'
-
-function renderClass(fiber: Fiber, domParent: Node, anchor: Node | null): void {
-  fiber.cx?.clear()
-  const Ctor = fiber.type as any
-  let instance = fiber.sn
-  const props = fiber.pp ?? {}
-  const isNew = !instance
-  const previous = fiber.ms?.c
-  let didRender = true
-  let captured = fiber.ms?.error instanceof RenderErrorCapture ? fiber.ms.error as RenderErrorCapture : undefined
-  if (captured) delete fiber.ms.error
-
-  // Class contextType: read the current value of the subscribed context so
-  // `this.context` reflects the nearest Provider. Evaluated every render.
-  const ctxValue = Ctor.contextType ? readContext(fiber, Ctor.contextType) : undefined
-  const contextChanged = instance && !Object.is(instance.context, ctxValue)
-
-  if (isNew) {
-    instance = new Ctor(props, ctxValue)
-    instance.props = props
-    instance.context = ctxValue
-    instance._fiber = fiber
-    instance._enqueueUpdate = (updater: any, cb?: () => void) => {
-      const next = typeof updater == 'function' ? updater(instance.state, instance.props) : updater
-      if (next != null) instance.state = { ...instance.state, ...next }
-      if (cb) {
-        fiber.cu ||= []
-        fiber.cu.push(cb)
-      }
-      scheduleUpdate(fiber)
-    }
-    instance._forceUpdate = (cb?: () => void) => {
-      if (cb) {
-        fiber.cu ||= []
-        fiber.cu.push(cb)
-      }
-      scheduleUpdate(fiber)
-    }
-    fiber.sn = instance
-    if (Ctor.getDerivedStateFromProps) {
-      const d = Ctor.getDerivedStateFromProps(props, instance.state)
-      if (d) instance.state = { ...instance.state, ...d }
-    }
-  } else {
-    // Refresh context on every render — Providers higher up may have changed.
-    instance.context = ctxValue
-    if (Ctor.getDerivedStateFromProps) {
-      const d = Ctor.getDerivedStateFromProps(props, instance.state)
-      if (d) instance.state = { ...instance.state, ...d }
-    }
-    if (!captured && instance.shouldComponentUpdate && !contextChanged) {
-      if (!instance.shouldComponentUpdate(props, instance.state, instance.context)) {
-        didRender = false
-      }
-    }
-    instance.props = props
-  }
-  if (captured && Ctor.getDerivedStateFromError) {
-    const update = Ctor.getDerivedStateFromError(captured.error)
-    if (update != null) instance.state = { ...instance.state, ...update }
-  }
-
-  let rendered: ReactNode
-  try {
-    rendered = captured && !Ctor.getDerivedStateFromError ? null : didRender ? instance.render() : fiber.ms?.r
-  } catch (e: any) {
-    if (isThenable(e)) {
-      handleSuspended(fiber, e)
-      return
-    } else {
-      handleErrorInRender(fiber, e)
-      return
-    }
-  }
-  fiber.ms = { ...(fiber.ms ?? {}), r: rendered }
-
-  const canCatch = Ctor.getDerivedStateFromError || instance.componentDidCatch
-  if (canCatch) fiber.ms.b = Ctor
-  if (canCatch && fiber.root) fiber.root.eb = true
-  const checkpoint = canCatch ? checkpointCommit(fiber) : -1
-  try {
-    reconcileChildren(fiber, childrenToArray(rendered), domParent, anchor)
-  } catch (error) {
-    if (!(error instanceof RenderErrorCapture) || error.boundary !== fiber) throw error
-    rewindCommit(checkpoint)
-    captured = error
-    didRender = true
-    if (Ctor.getDerivedStateFromError) {
-      const update = Ctor.getDerivedStateFromError(error.error)
-      if (update != null) instance.state = { ...instance.state, ...update }
-      try { rendered = instance.render() } catch (fallbackError) {
-        handleErrorInRender(fiber, fallbackError)
-        return
-      }
-    } else rendered = null
-    fiber.ms = { ...(fiber.ms ?? {}), r: rendered }
-    reconcileChildren(fiber, childrenToArray(rendered), domParent, anchor)
-  }
-  fiber.mp = props
-  const state = instance.state
-  queueMutation(() => { fiber.ms.c = { props, state } })
-
-  if (isNew) attachRef(fiber, instance)
-  else syncRefIfChanged(fiber, instance)
-
-  // Schedule lifecycle
-  if (isNew) {
-    if (instance.componentDidMount) {
-      scheduleLifecycle(fiber, () => instance.componentDidMount())
-    }
-  } else if (previous && didRender) {
-    let snapshot: any
-    if (instance.getSnapshotBeforeUpdate && !layoutIsDisconnected(fiber)) {
-      queueBeforeMutation(() => {
-        if (!fiber.um && !fiber.pd && !isActivityHidden(fiber) && !layoutIsDisconnected(fiber)) {
-          try { snapshot = instance.getSnapshotBeforeUpdate(previous.props, previous.state) }
-          catch (error) { handleCommitError(fiber, error) }
+import { devToolsMetadata } from '../../../core/devtools';
+import { resolveClassProps } from '../../../core/class-props';
+import { invokeCommit, stageCommit, visitChildren } from '../../reconcile';
+import { installRenderer, reconcileRaw, childrenToArray, scheduleUpdate, scheduleLifecycle, isThenable, handleSuspended, handleErrorInRender, readContext, attachRef, syncRefIfChanged, isActivityHidden, layoutIsDisconnected, RenderErrorCapture, handleCommitError, } from '../../reconcile';
+import { checkpointCommit, rewindCommit, queueBeforeMutation, queueMutation } from '../../commit';
+import { FiberTag, type Fiber, type ReactNode } from '../../../core';
+import { failRefreshBoundary } from '../../refresh';
+import { isFunction } from '../../../core/functions';
+import { q as queueTransition, r as reduceTransition } from '../suspense-runtime';
+import { devToolsError, markDevToolsError, markDevToolsClassUpdate, consumeDevToolsClassUpdate } from '../../devtools';
+function findHost(fiber: Fiber): Node | null {
+    if (fiber.t <= FiberTag.Text)
+        return fiber.n;
+    if (fiber.t === FiberTag.Resource)
+        return fiber.i;
+    return visitChildren(fiber, findHost, undefined, true) ?? null;
+}
+export function findDOMNode(instance: any): Node | null {
+    const fiber = instance._f as Fiber | undefined;
+    if (!fiber || fiber.u)
+        throw new Error(process.env.NODE_ENV !== 'production' ? 'Unable to find node on an unmounted component.' : '');
+    return findHost(fiber);
+}
+function renderClass(fiber: Fiber): void {
+    fiber.cx?.clear();
+    const Ctor = fiber.type as any;
+    let instance = fiber.i;
+    const props = resolveClassProps(Ctor, fiber.v ?? {});
+    const isNew = !instance;
+    const previous = fiber.b?.c;
+    let didRender = true;
+    let captured = fiber.b?.error instanceof RenderErrorCapture ? fiber.b.error as RenderErrorCapture : undefined;
+    if (captured)
+        delete fiber.b.error;
+    // Class contextType: read the current value of the subscribed context so
+    // `this.context` reflects the nearest Provider. Evaluated every render.
+    const ctxValue = Ctor.contextType ? readContext(fiber, Ctor.contextType) : undefined;
+    const contextChanged = instance && !Object.is(instance.context, ctxValue);
+    if (process.env.NODE_ENV !== 'production') {
+        const override = devToolsError(fiber);
+        if (override === true) captured = new RenderErrorCapture(fiber, new Error('Simulated error coming from DevTools'));
+        else if (override === false && instance) {
+            instance.state = { ...instance.state, ...new Ctor(fiber.m ?? props, instance.context).state };
+            captured = undefined;
+            markDevToolsClassUpdate(fiber);
         }
-      })
     }
-    if (instance.componentDidUpdate) {
-      scheduleLifecycle(fiber, () => instance.componentDidUpdate(previous.props, previous.state, snapshot))
+    if (isNew) {
+        instance = new Ctor(props, ctxValue);
+        instance.props = props;
+        instance.context = ctxValue;
+        instance._f = fiber;
+        instance._q = (updater: any, cb?: () => void) => {
+            if (queueTransition) {
+                const hook = (fiber.h ||= [{ s: instance.state, d: undefined, c: null, q: undefined }])[0]!;
+                if (!hook.t)
+                    hook.s = instance.state;
+                if (queueTransition(hook, fiber, [updater, cb]))
+                    return;
+            }
+            instance.state = updateState(instance.state, updater, instance.props);
+            instance._u(cb);
+        };
+        instance._u = (cb?: () => void) => {
+            if (cb)
+                stageCommit(fiber, () => cb.call(instance), true);
+            scheduleUpdate(fiber);
+        };
+        if (process.env.NODE_ENV !== 'production') {
+            const forceUpdate = instance.forceUpdate;
+            instance.forceUpdate = (...args: any[]) => { markDevToolsClassUpdate(fiber); forceUpdate.apply(instance, args); };
+        }
+        fiber.i = instance;
     }
-  }
-  if (captured) {
-    if (process.env.NODE_ENV !== 'production') failRefreshBoundary(fiber)
-    const error = captured.error
-    const info = { componentStack: captured.stack }
-    scheduleLifecycle(fiber, () => {
-      try { fiber.root?.ce?.(error, { ...info, errorBoundary: instance }) }
-      catch (callbackError) { setTimeout(() => { throw callbackError }) }
-      instance.componentDidCatch?.(error, info)
-    })
-  }
+    if (fiber.h && reduceTransition?.(fiber.h[0]!, (state, update) => {
+        if (update[1])
+            stageCommit(fiber, () => { const callback = update[1]; update[1] = null; callback?.call(instance); }, true);
+        return updateState(state, update[0], props);
+    }))
+        instance.state = fiber.h[0]!.s;
+    instance.context = ctxValue;
+    if (Ctor.getDerivedStateFromProps) {
+        const d = Ctor.getDerivedStateFromProps(props, instance.state);
+        if (d)
+            instance.state = { ...instance.state, ...d };
+    }
+    if (!isNew) {
+        if (!(process.env.NODE_ENV !== 'production' && consumeDevToolsClassUpdate(fiber)) && !captured && instance.shouldComponentUpdate && !contextChanged) {
+            if (!instance.shouldComponentUpdate(props, instance.state, instance.context)) {
+                didRender = false;
+            }
+        }
+        instance.props = props;
+    }
+    // Errors from recovery belong to an enclosing boundary. Reuse the same
+    // render path for the first attempt and its fallback so state stays aligned.
+    try {
+        for (;;) {
+            fiber.br = !!captured;
+            if (captured && Ctor.getDerivedStateFromError) {
+                const update = Ctor.getDerivedStateFromError(captured.e);
+                if (update != null)
+                    instance.state = { ...instance.state, ...update };
+            }
+            const rendered: ReactNode = captured && !Ctor.getDerivedStateFromError ? null : didRender ? instance.render() : fiber.b?.r;
+            fiber.b = { ...(fiber.b ?? {}), r: rendered };
+            const canCatch = Ctor.getDerivedStateFromError || instance.componentDidCatch;
+            if (canCatch)
+                fiber.b.b = Ctor;
+            if (canCatch && fiber.r)
+                fiber.r.eb = true;
+            const checkpoint = canCatch ? checkpointCommit(fiber) : -1;
+            try {
+                reconcileRaw(fiber, rendered);
+                break;
+            }
+            catch (error) {
+                if (captured || !(error instanceof RenderErrorCapture) || error.b !== fiber)
+                    throw error;
+                rewindCommit(checkpoint);
+                captured = error;
+                didRender = true;
+            }
+        }
+    }
+    finally {
+        fiber.br = false;
+    }
+    fiber.m = props;
+    const state = instance.state;
+    queueMutation(() => { fiber.b.c = { p: props, s: state }; });
+    if (isNew)
+        attachRef(fiber, instance);
+    else
+        syncRefIfChanged(fiber, instance);
+    // Schedule lifecycle
+    if (isNew) {
+        if (instance.componentDidMount) {
+            scheduleLifecycle(fiber, () => instance.componentDidMount());
+        }
+    }
+    else if (previous && didRender) {
+        let snapshot: any;
+        if (instance.getSnapshotBeforeUpdate && !layoutIsDisconnected(fiber)) {
+            queueBeforeMutation(() => {
+                if (!fiber.u && !fiber.pd && !isActivityHidden(fiber) && !layoutIsDisconnected(fiber)) {
+                    snapshot = invokeCommit(fiber, () => instance.getSnapshotBeforeUpdate(previous.p, previous.s));
+                }
+            });
+        }
+        if (instance.componentDidUpdate) {
+            scheduleLifecycle(fiber, () => instance.componentDidUpdate(previous.p, previous.s, snapshot));
+        }
+    }
+    if (captured) {
+        if (process.env.NODE_ENV !== 'production') markDevToolsError(fiber);
+        if (process.env.NODE_ENV !== 'production')
+            failRefreshBoundary(fiber);
+        const error = captured.e;
+        const info = { componentStack: captured.s };
+        scheduleLifecycle(fiber, () => {
+            const previousCurrent = process.env.NODE_ENV !== 'production' ? devToolsMetadata.current : null;
+            const previousStack = process.env.NODE_ENV !== 'production' ? devToolsMetadata.errorStack : undefined;
+            if (process.env.NODE_ENV !== 'production') {
+                devToolsMetadata.current = null;
+                devToolsMetadata.errorStack = captured!.o ?? null;
+            }
+            try {
+                try {
+                    fiber.r?.ce?.(error, { ...info, errorBoundary: instance });
+                }
+                catch (callbackError) {
+                    setTimeout(() => { throw callbackError; });
+                }
+                instance.componentDidCatch?.(error, info);
+            } finally {
+                if (process.env.NODE_ENV !== 'production') {
+                    devToolsMetadata.current = previousCurrent;
+                    devToolsMetadata.errorStack = previousStack;
+                }
+            }
+        });
+    }
+}
+function updateState(state: any, update: any, props: any): any {
+    const next = isFunction(update) ? update(state, props) : update;
+    return next == null ? state : { ...state, ...next };
 }
 
-registerRenderer(FiberTag.Class, renderClass)
+export function installClass(): void {
+    installRenderer(FiberTag.Class, renderClass);
+}

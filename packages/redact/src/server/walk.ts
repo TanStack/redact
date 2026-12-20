@@ -1,3 +1,6 @@
+import { isTextContent } from '../core/functions';
+import { isFunction, isThenable } from '../core/functions'
+import { resolveClassProps } from '../core/class-props'
 import {
   REACT_ELEMENT_TYPE,
   REACT_LEGACY_ELEMENT_TYPE,
@@ -44,36 +47,23 @@ export interface ServerErrorInfo {
 
 export type BrowserBailoutCallback = (error: Error, errorInfo: ServerErrorInfo) => void
 
-export interface SuspendedBoundary {
-  id: number
-  fallbackHTML: string
-  children: ReactNode
-  thenable: Promise<any>
-  contextSnapshot: ContextSnapshot
-  componentStack: string
-}
+export type SuspendedBoundary = [number, ReactNode, Promise<any>, ContextSnapshot, string]
 
 export interface WalkOptions {
   emit: (chunk: string) => void
   onHead?: () => void
   onSuspend?: ((boundary: SuspendedBoundary) => void) | undefined
   onBrowserBailout?: BrowserBailoutCallback | undefined
+  onError?: ((error: unknown) => unknown) | undefined
   componentStack?: string | undefined
   thrownInfo?: { componentStack?: string | undefined }
   nextBoundaryId: () => number
   bootstrapped?: boolean | undefined
   isBoundaryResolution?: boolean | undefined
-  isSvg?: boolean | undefined
   resourceScope?: ResourceScope | undefined
-  /**
-   * Tracks whether the most recent emission within the *current text flow*
-   * ended with a text node. When the next emission is also text, we emit a
-   * `<!-- -->` separator so the browser's HTML parser doesn't merge them
-   * into a single text node — required for hydration to line up text
-   * boundaries with the React tree. Reset to `false` whenever we enter a
-   * new host element (`<tag>` opens a fresh text flow).
-   */
-  textState?: { lastWasText: boolean }
+  // Shared traversal flags: SVG = 1, adjacent text = 2.
+  // Host children restore previous flags on return or throw.
+  textState?: { bits: number }
 }
 
 /**
@@ -84,7 +74,7 @@ export interface WalkOptions {
 export function walk(node: ReactNode, opts: WalkOptions): void {
   // Seed a text state if the caller didn't provide one so the separator logic
   // is active for the whole tree.
-  if (!opts.textState) opts = { ...opts, textState: { lastWasText: false } }
+  if (!opts.textState) opts = { ...opts, textState: { bits: 0 } }
   walkNode(node, opts)
 }
 
@@ -108,7 +98,7 @@ function optionChildText(children: unknown): string {
   // flat string/number child content. Matches DOM semantics (`option.value`
   // defaults to `textContent` when no attribute is set).
   if (children == null) return ''
-  if (typeof children === 'string' || typeof children === 'number') return '' + children
+  if (isTextContent(children)) return '' + children
   if (Array.isArray(children)) return children.map(optionChildText).join('')
   return ''
 }
@@ -117,27 +107,23 @@ function emitText(text: string, opts: WalkOptions): void {
   // Empty string renders no text node and doesn't start/extend a text flow —
   // skip entirely so sibling text isn't separated by a stray `<!-- -->`.
   if (text === '') return
-  if (opts.textState?.lastWasText) opts.emit('<!-- -->')
+  if (opts.textState!.bits & 2) opts.emit('<!-- -->')
   opts.emit(escapeText(text))
-  if (opts.textState) opts.textState.lastWasText = true
+  opts.textState!.bits |= 2
 }
 
 function walkNode(node: ReactNode, opts: WalkOptions): void {
   if (node == null || node === false || node === true) return
 
-  if (typeof node === 'string') {
-    emitText(node, opts)
-    return
-  }
-  if (typeof node === 'number') {
-    emitText(String(node), opts)
+  if (isTextContent(node)) {
+    emitText('' + node, opts)
     return
   }
   if (Array.isArray(node)) {
     for (const c of node) walkNode(c, opts)
     return
   }
-  if (typeof (node as any)[Symbol.iterator] === 'function') {
+  if (isFunction((node as any)[Symbol.iterator])) {
     for (const item of node as Iterable<ReactNode>) walkNode(item, opts)
     return
   }
@@ -214,7 +200,7 @@ function walkElement(el: ReactElement, opts: WalkOptions): void {
 
   if (marker === REACT_CONSUMER_TYPE) {
     const render = props.children
-    if (typeof render === 'function') {
+    if (isFunction(render)) {
       walkNode(render((type as any)._context._currentValue), opts)
     }
     return
@@ -241,7 +227,7 @@ function walkElement(el: ReactElement, opts: WalkOptions): void {
     return
   }
 
-  if (typeof type === 'function') {
+  if (isFunction(type)) {
     walkComponent(type, props, opts)
     return
   }
@@ -252,7 +238,7 @@ function walkHost(
   props: Record<string, any>,
   opts: WalkOptions,
 ): void {
-  const isSvg = opts.isSvg || tag === 'svg'
+  const isSvg = !!(opts.textState!.bits & 1) || tag === 'svg'
   if (!isSvg && resourceKind(tag, props) && recordHostResource(tag, props, opts.resourceScope)) return
   // <textarea value="..."> serializes its value as a TEXT CHILD, not an
   // attribute. `defaultValue` is the fallback when `value` is absent. This
@@ -329,7 +315,7 @@ function walkHost(
 
   if (VOID_ELEMENTS.has(tag)) {
     opts.emit('/>')
-    if (opts.textState) opts.textState.lastWasText = false
+    opts.textState!.bits &= 1
     return
   }
   opts.emit('>')
@@ -337,11 +323,6 @@ function walkHost(
   // Opening a host element starts a fresh text flow context for its children.
   // Children's text separator tracking is independent of the outer context.
   const parentTextState = opts.textState
-  const childOpts: WalkOptions = {
-    ...opts,
-    isSvg: isSvg && tag !== 'foreignObject',
-    textState: { lastWasText: false },
-  }
 
   if (tag === 'html' && !hasHeadChild(props.children)) {
     opts.emit('<head>')
@@ -354,7 +335,7 @@ function walkHost(
   if (isTextarea && textareaValue != null) {
     opts.emit(escapeText(String(textareaValue)))
     opts.emit(`</${tag}>`)
-    if (parentTextState) parentTextState.lastWasText = false
+    parentTextState!.bits &= 1
     return
   }
 
@@ -372,18 +353,24 @@ function walkHost(
       }
     }
     opts.emit(`</${tag}>`)
-    if (parentTextState) parentTextState.lastWasText = false
+    parentTextState!.bits &= 1
     return
   }
 
   if (dangerouslyHtml != null) {
     opts.emit(String(dangerouslyHtml))
   } else {
-    walkNode(props.children, childOpts)
+    const previousState = parentTextState!.bits
+    parentTextState!.bits = +(isSvg && tag !== 'foreignObject')
+    try {
+      walkNode(props.children, opts)
+    } finally {
+      parentTextState!.bits = previousState
+    }
   }
   opts.emit(`</${tag}>`)
   // Host element closing resets outer flow — next sibling text starts fresh.
-  if (parentTextState) parentTextState.lastWasText = false
+  parentTextState!.bits &= 1
   } finally {
     if (isSelect) popSelectContext()
   }
@@ -412,7 +399,7 @@ function isElementOfType(value: unknown, type: string): value is ReactElement {
 }
 
 function isIterable(value: unknown): value is Iterable<unknown> {
-  return !!value && typeof (value as { [Symbol.iterator]?: unknown })[Symbol.iterator] === 'function'
+  return !!value && isFunction((value as { [Symbol.iterator]?: unknown })[Symbol.iterator])
 }
 
 function walkComponent(
@@ -426,6 +413,7 @@ function walkComponent(
   }
   try {
   if ((fn as any).prototype?.isReactComponent) {
+    props = resolveClassProps(fn, props)
     const ctxType = (fn as any).contextType
     const ctxValue = ctxType ? ctxType._currentValue : undefined
     const instance = new (fn as any)(props, ctxValue)
@@ -476,36 +464,27 @@ function walkSuspense(
     })
   } catch (thenable: any) {
     nested.length = 0
-    if (isThenable(thenable) || isBrowserError(thenable)) {
-      const fallbackParts: string[] = []
-        walkNode(props.fallback, {
-          ...opts,
-          emit: (s) => fallbackParts.push(s),
-          onSuspend: opts.onSuspend ? (boundary) => nested.push(boundary) : undefined,
-          nextBoundaryId: opts.nextBoundaryId,
-        })
-      if (isBrowserError(thenable)) {
-        opts.onBrowserBailout?.(thenable, { componentStack: (thenable as any).componentStack || opts.componentStack || '' })
-        opts.emit(`<!--$!${id}-->${fallbackParts.join('')}<!--/$-->`)
-        for (const boundary of nested) opts.onSuspend?.(boundary)
-        return
-      }
-      emitBoundary(opts, id, fallbackParts.join(''))
-      for (const boundary of nested) opts.onSuspend?.(boundary)
-
-      if (opts.onSuspend) {
-        opts.onSuspend({
-          id,
-          fallbackHTML: fallbackParts.join(''),
-          children: props.children,
-          thenable,
-          contextSnapshot,
-          componentStack: thrownInfo.componentStack || opts.componentStack || '',
-        })
-      }
-      return
+    const suspended = isThenable(thenable)
+    if (!suspended) {
+      if (isBrowserError(thenable)) opts.onBrowserBailout?.(thenable, { componentStack: (thenable as any).componentStack || opts.componentStack || '' })
+      else opts.onError?.(thenable)
     }
-    throw thenable
+    const fallbackParts: string[] = []
+    walkNode(props.fallback, {
+      ...opts,
+      emit: (s) => fallbackParts.push(s),
+      onSuspend: opts.onSuspend ? (boundary) => nested.push(boundary) : undefined,
+      nextBoundaryId: opts.nextBoundaryId,
+    })
+    if (!suspended) {
+      opts.emit(`<!--${isBrowserError(thenable) ? '$!' : '$E'}${id}-->${fallbackParts.join('')}<!--/$-->`)
+    } else emitBoundary(opts, id, fallbackParts.join(''))
+    for (const boundary of nested) opts.onSuspend?.(boundary)
+    if (suspended) opts.onSuspend?.([
+      id, props.children, thenable, contextSnapshot,
+      thrownInfo.componentStack || opts.componentStack || '',
+    ])
+    return
   }
 
   if (resourceScope) currentSSRFrame().resources?.mergeScope(resourceScope, opts.resourceScope)
@@ -530,8 +509,4 @@ function emitBoundary(opts: WalkOptions, id: number, fallbackHTML: string): void
   opts.emit(`<!--$?${id}--><div id="B:${id}">`)
   opts.emit(fallbackHTML)
   opts.emit(`</div><!--/$-->`)
-}
-
-function isThenable(x: any): x is Promise<any> {
-  return x != null && typeof x.then === 'function'
 }

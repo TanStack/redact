@@ -7,22 +7,26 @@ export const REACT_FRAGMENT_TYPE = Symbol.for('react.fragment')
 
 export type Key = string | number | null | undefined
 
+// Native React declarations omit these runtime protocol fields and the legacy ref accessor.
 export interface ReactElement<P = any, T = any> {
-  $$typeof: typeof REACT_ELEMENT_TYPE
+  $$typeof?: typeof REACT_ELEMENT_TYPE
   type: T
   key: string | null
-  ref: any
+  ref?: any
   props: P
 }
 
-export type ReactNode =
+type ReactNodeValue =
   | ReactElement
   | string
   | number
+  | bigint
   | boolean
   | null
   | undefined
   | Iterable<ReactNode>
+
+export type ReactNode = ReactNodeValue | Promise<ReactNodeValue>
 
 export type RefObject<T> = { current: T | null }
 export type RefCallback<T> = (instance: T | null) => void | (() => void)

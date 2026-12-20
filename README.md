@@ -1,16 +1,41 @@
 # redact
 
-**React, redacted.** A small React-compatible runtime with synchronous rendering. One Vite plugin replaces the React, DOM, server, scheduler, and JSX entrypoints. Your application's imports stay unchanged.
+**For the love of React, and smaller bundles.** We love React, and we want to keep writing it. Redact is an alternative runtime for React apps, with a smaller footprint and synchronous rendering. Keep your components, hooks, and imports, with integrations for TanStack Start, Vite, Vinext, and Next.js.
 
-The goal is React's APIs and everyday behavior without concurrent scheduling, not a different component model. The intentional differences are in the [compatibility table](#compatibility).
+React's APIs and component model are the reason this project exists. Redact explores a different set of runtime tradeoffs within that ecosystem, not a new direction for React or a replacement for the project. Synchronous rendering keeps the runtime small, while React's concurrent scheduling supports behavior Redact doesn't provide. The [compatibility table](#compatibility) explains those differences.
 
-These APIs are included in Redact 0.1.0. Comparisons use pinned React 19.3.0 and were recorded September 11, 2026. The benchmark reports retain the exact measured source snapshots and build inputs.
+The historical performance comparisons below use Redact 0.1.0 and pinned React 19.3.0, recorded September 11, 2026. The benchmark reports retain the measured source snapshots and build inputs. Current framework release checks are recorded separately.
+
+[Documentation](https://tanstack.com/redact/latest/docs/overview) · [Website](https://tanstack.com/redact/latest)
 
 ## Quick start
 
 ```bash
 pnpm add @tanstack/redact
 ```
+
+### TanStack Start
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite'
+import { tanstackStart } from '@tanstack/react-start/plugin/vite'
+import react from '@vitejs/plugin-react'
+import { redact } from '@tanstack/redact/vite'
+
+export default defineConfig({
+  ssr: { noExternal: true },
+  plugins: [tanstackStart(), react(), redact()],
+})
+```
+
+Bundling server dependencies lets Vite redirect their React imports too. [TanStack Start setup](./docs/start.md).
+
+### Webpack, Rspack and Rsbuild
+
+[Browser SPA setup and feature options](./docs/bundlers.md).
+
+### Vite
 
 ```ts
 // vite.config.ts
@@ -30,6 +55,37 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 ```
 
 The plugin handles client and SSR builds. It leaves the RSC environment on real React so `@vitejs/plugin-rsc` can keep owning Server Component serialization.
+
+## Vinext
+
+```js
+// vite.config.mjs
+import vinext from 'vinext'
+import { redact } from '@tanstack/redact/vinext'
+
+export default { plugins: [vinext(), redact()] }
+```
+
+Vinext integration with native React on the server and Redact in the browser. The release gate checks both routers against native React from an unpatched npm install, across Node, standalone output, static export, and local Workers. [Setup](./docs/vinext.md), [coverage and release checks](./benchmarks/VINEXT_COVERAGE.md).
+
+## Next.js
+
+```js
+// next.config.mjs
+import { withRedact } from '@tanstack/redact/next'
+
+export default withRedact({})
+```
+
+Next.js integration for Turbopack and Webpack, with App Router and Pages Router coverage. Redact runs in the browser; React handles server rendering and Server Components. [Setup and version range](./docs/next.md), [coverage and release checks](./benchmarks/NEXT_COVERAGE.md).
+
+Run `pnpm example:next:journey` for an interactive React and Redact comparison with the same app, server actions, streaming, and navigation. [Demo and browser checks](./examples/next-journey/README.md).
+
+## Framework client size
+
+The framework release candidate cut emitted client output in Vinext's benchmark from **154.9 KB to 115.5 KB gzip**, saving **39.4 KB, or 25.4%**, across six identical builds. Both runs use the same Vinext app and dependencies. The total includes lazy routes, it is not one page's download.
+
+Production build times were effectively equal. Development startup was 2.2% faster for App Router and 4.9% faster for the large Pages fixture in this local run. This suite does not measure browser rendering, hydration, responsiveness, or production SSR throughput. [Measurements, versions, and raw results](./benchmarks/VINEXT_BENCHMARKS.md).
 
 ## Bundle size
 
@@ -123,9 +179,9 @@ This is the default Vite configuration. API availability is not a promise of eve
 | Suspense and hydration | Fallbacks, retained primary DOM, retries, streaming boundaries, and event replay. No priority scheduling. |
 | `Activity` | Retains hidden DOM/state and disconnects effects, refs, and subscriptions. Insertion effects stay connected. Hidden work is synchronous, not background priority. |
 | Fragment refs | Stable DOM instances with events, focus, geometry, observers, scrolling, and portal/visibility tracking. |
-| Transitions | `useTransition` / `startTransition` run work synchronously. Pending stays false; `useDeferredValue` returns its input. No time slicing or interruptible renders. |
-| `useActionState` | Returns the initial state, a no-op dispatch, and `false`. It does not run the action. |
-| `useOptimistic`, `useFormStatus` | No optimistic overlay; the optimistic setter is a no-op. Form status stays idle. |
+| Transitions | `useTransition` retains committed content and pending state while work suspends. `useDeferredValue` retains stale results. Rendering passes stay synchronous, without time slicing or interruptible component renders. |
+| `useActionState` | Queues actions against the previous result, tracks pending actions, and sends failures to error boundaries. |
+| `useOptimistic`, `useFormStatus` | Optimistic updates rebase on current state and roll back when their action finishes. Form descendants receive pending status and submitted data. |
 | View transitions | `ViewTransition` preserves state; `addTransitionType` does not animate by default. Native snapshots/styles/callbacks are experimental and opt-in. Animated commits wait for the browser snapshot callback, without a concurrent scheduler. |
 | Browser-only rendering | `browser()` requests a server-to-client Suspense fallback; `onBrowserBailout` reports it separately from errors. `use(browser())` returns `undefined` on the client. |
 | Resource APIs | Preload/preinit/preconnect/DNS hints and declarative styles/scripts, with document/ShadowRoot ownership and streamed stylesheet coverage. |
@@ -133,7 +189,7 @@ This is the default Vite configuration. API availability is not a promise of eve
 | Caching | `cache` returns its function, `cacheSignal` returns `null`, and `unstable_useCacheRefresh` is a stable client no-op. Invoking a server refresh throws. Client/DOM-server rendering is uncached. |
 | React Compiler | The `react/compiler-runtime` memo-cache entrypoint is implemented and aliased. This is not validation of every compiler output pattern. |
 | Server Components / Flight | Kept on upstream React in the RSC environment, not reimplemented by Redact. |
-| Debugging | Fast Refresh works with `@vitejs/plugin-react`, preserving state for compatible edits and remounting when hook signatures change. `StrictMode` / `Profiler` render children without double invocation or profiling. `useDebugValue` is a no-op. React DevTools inspection is not implemented. |
+| Debugging | Fast Refresh preserves state for compatible edits. React DevTools supports component and hook inspection, edits, owners, error and Suspense controls, and commit profiling in development. `useDebugValue` labels appear in DevTools. All DevTools code is removed in production. `StrictMode` still avoids double invocation, and the `<Profiler>` callback remains a no-op. [DevTools checks and timings](docs/devtools-implementation-status.md). |
 
 Native animation is not exhaustive visual parity. Production animation, hidden-tab behavior, broader resource/navigation races, and Safari/Firefox remain unverified. [API details](./docs/REACT_19_3_SUPPORT.md), [upstream audit](./docs/REACT_19_3_AUDIT.md), [native animation limits](./docs/VIEW_TRANSITION_EXPERIMENT.md).
 
@@ -170,9 +226,11 @@ redact({ preset: 'nano', features: { context: true } })
 
 ## Verification
 
-`pnpm test:ci` passes 1,569 tests, type checking, the built-package verifier, and all 19 source/dist size budgets. The 91 ordinary-suite skips are not passes. Native Node import order, NodeNext declarations, development/production behavior, and actual Vite feature selection are checked.
+`pnpm test:ci` covers 1,859 passing tests, type checking, built-package verification, and all 38 source/dist size budgets. The 91 ordinary-suite skips are not passes. The built full runtime used by Vinext and Next.js is 27,921 bytes gzip, and the default Vite runtime is 23,304. Both fit their pre-integration limits of 28,183 and 23,335 bytes. [Current size measurements](./benchmarks/results/framework-release-sizes.json).
 
-The separate Chrome gate passes 1,266 case executions across Redact and React, including repeated suites/motion modes, not 1,266 unique behaviors. Seven declared exclusions remain: six Node-only stream executions and one known React Activity hydration failure. [Chrome ledger](./benchmarks/SHIP_CHROME_FINAL.md).
+Vinext has a 102-configuration local gate covering 1,410 scenarios, plus 282 hosted scenarios across 18 configurations. Both App Router and Pages Router run against native React controls. [Vinext coverage](./benchmarks/VINEXT_COVERAGE.md).
+
+Next.js has a 162-configuration gate covering six pinned releases, both bundlers, three browser engines, development and production, standalone output, and static export. Results preserve individual scenario failures and require complete coverage of the configured matrix. [Coverage, measurements, and reproduction commands](./benchmarks/NEXT_COVERAGE.md). [Earlier release Chrome ledger](./benchmarks/SHIP_CHROME_FINAL.md).
 
 | Real app | Published Redact 0.1.0 result |
 |---|---|

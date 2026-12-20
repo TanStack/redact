@@ -55,6 +55,7 @@ describe('public API surface', () => {
         "addTransitionType",
         "cache",
         "cacheSignal",
+        "captureOwnerStack",
         "cloneElement",
         "createContext",
         "createElement",
@@ -127,7 +128,10 @@ describe('public API surface', () => {
         "preinitModule",
         "preload",
         "preloadModule",
+        "requestFormReset",
         "unstable_batchedUpdates",
+        "useFormState",
+        "useFormStatus",
         "version",
       ]
     `)
