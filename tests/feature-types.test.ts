@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import ts from 'typescript'
@@ -252,6 +252,39 @@ describe('redact() feature types', () => {
       expect(existsSync(generated)).toBe(false)
       expect(existsSync(join(root, 'src/custom.d.ts'))).toBe(true)
       expect(readdirSync(join(root, 'src')).filter((name) => name.endsWith('.tmp'))).toEqual([])
+
+      rmSync(record)
+      mkdirSync(record)
+      expect(() => configure(false)).toThrow()
+      expect(existsSync(join(root, 'src/custom.d.ts'))).toBe(true)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('recognizes generated files with CRLF and retains output selected through a directory alias', () => {
+    const root = mkdtempSync(join(tmpdir(), 'redact-dts-'))
+    const generated = join(root, 'src/redact.gen.d.ts')
+    const config = { root, cacheDir: join(root, '.vite'), logger: { warn() {} } }
+    const configure = (dts: NonNullable<RedactOptions['dts']>) => {
+      const plugin: any = redact({ dts, preset: 'nano' }).find((item) => item.name === 'redact')
+      plugin.configResolved(config)
+    }
+    try {
+      mkdirSync(join(root, 'src'))
+      symlinkSync(join(root, 'src'), join(root, 'types'), 'junction')
+      configure(true)
+      const first = statSync(generated).ino
+      configure('types/redact.gen.d.ts')
+      expect(statSync(generated).ino).toBe(first)
+
+      const source = readFileSync(generated, 'utf8')
+      writeFileSync(generated, source.replaceAll('\n', '\r\n'))
+      configure('types/redact.gen.d.ts')
+      expect(readFileSync(generated, 'utf8')).toBe(source)
+      writeFileSync(generated, source.replaceAll('\n', '\r\n'))
+      configure(false)
+      expect(existsSync(generated)).toBe(false)
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
