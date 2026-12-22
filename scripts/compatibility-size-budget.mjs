@@ -364,7 +364,45 @@ export function shellReleaseAllowance(base, row, metric, fingerprint) {
   return ({min: 11, gzip: 4, brotli: 18})[metric] || 0
 }
 
+// Approved 2026-12-13 for the #191 stale context reader fix only. Pin the exact
+// comparison base and runtime/build inputs; other patches, bases and rows get no allowance.
+const staleContextApproval = {
+  base: '61ad375ce3458979308861d2af70262a78da2b0b',
+  fingerprint: '4a9ec756c3b4b5d278cdace1852087e8971b8a4c0089cf988a4a199def25f62c',
+  rows: {
+    'full:dom/client:react19': { min: 48, gzip: 10, brotli: 17 },
+    'full:dom/client:react18': { min: 48, gzip: 7 },
+    'full:client-total:react19': { min: 48, gzip: 5, brotli: 54 },
+    'full:client-total:react18': { min: 48, brotli: 5 },
+    'default:dom/client:react19': { min: 48, gzip: 23, brotli: 22 },
+    'default:dom/client:react18': { min: 48, gzip: 23, brotli: 21 },
+    'default:client-total:react19': { min: 48, gzip: 24, brotli: 42 },
+    'default:client-total:react18': { min: 48, gzip: 17, brotli: 22 },
+  },
+}
+const staleContextInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/suspended-context-reader-retry.md'
+]
+export function staleContextFingerprint(root = new URL('../', import.meta.url)) {
+  return fingerprintInputs(staleContextInputs, root)
+}
+export function staleContextAllowance(base, row, metric, fingerprint) {
+  if (base !== staleContextApproval.base || fingerprint !== staleContextApproval.fingerprint)
+    return 0
+  const limits = staleContextApproval.rows[`${row.profile}:${row.entry}:${row.target}`]
+  return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  const staleContext = staleContextAllowance(base, row, metric, base === staleContextApproval.base ? staleContextFingerprint() : undefined)
+  if (staleContext) return staleContext
   const shell = shellReleaseAllowance(base, row, metric, base === shellReleaseBase ? shellReleaseFingerprint() : undefined)
   if (shell) return shell
   const autofocus = autofocusAllowance(base, row, metric, base === autofocusApproval.base ? autofocusFingerprint() : undefined)
