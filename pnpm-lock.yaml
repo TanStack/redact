@@ -204,6 +204,12 @@ importers:
       '@jridgewell/remapping':
         specifier: ^2.3.5
         version: 2.3.5
+      '@types/react':
+        specifier: '*'
+        version: 19.3.4
+      '@types/react-dom':
+        specifier: '*'
+        version: 19.3.0(@types/react@19.3.4)
       acorn:
         specifier: ^8.19.0
         version: 8.19.0

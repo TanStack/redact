@@ -246,7 +246,12 @@ export function redact(options: RedactOptions = {}) {
 
     configResolved(config: any) {
       resolveAll(config.root)
-      updateFeatureTypes(config, options.dts, features, skip)
+      try {
+        updateFeatureTypes(config, options.dts, features, skip)
+      } catch (error: any) {
+        // Feature types only add editor errors, so never block startup.
+        config.logger.warn(`[redact] Could not update feature types: ${error?.message ?? error}`)
+      }
       const reactDir = findPackageDir('react', options.resolveFrom ?? config.root)
       if (reactDir) {
         const installedVersion = JSON.parse(readFileSync(resolvePath(reactDir, 'package.json'), 'utf8')).version
