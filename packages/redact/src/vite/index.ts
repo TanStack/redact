@@ -76,8 +76,13 @@ function removeGeneratedFeatureTypes(file: string): void {
 // other processes never read a partial file.
 function writeFileAtomic(file: string, text: string): void {
   const temporary = `${file}.${process.pid}.tmp`
-  writeFileSync(temporary, text)
-  renameSync(temporary, file)
+  try {
+    writeFileSync(temporary, text)
+    renameSync(temporary, file)
+  } catch (error) {
+    ignoreMissing(() => unlinkSync(temporary))
+    throw error
+  }
 }
 
 function readFeatureTypesRecord(record: string): { root: string; file: string } | undefined {
