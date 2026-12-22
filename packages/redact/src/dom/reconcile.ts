@@ -1332,9 +1332,8 @@ export function scheduleUpdate(fiber: Fiber): void {
     const root = findRoot(fiber);
     if (!root)
         return;
-    fiber = markPending(fiber);
     markTransitionUpdate && markTransitionUpdate(root);
-    root.p.add(fiber);
+    root.p.add(markPending(fiber));
     pendingRoots.add(root);
     if (isBatching)
         return;

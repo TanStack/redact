@@ -114,10 +114,7 @@ function hideRootHostDoms(fiber: Fiber, out: Array<[
     if (fiber.t === FiberTag.Portal)
         return;
     // A waiting boundary inside hides its own primary. Only its fallback shows.
-    if (fiber.t === FiberTag.Suspense && fiber.b?.f)
-        hideRootHostDoms(fiber.b.f, out);
-    else
-        visitChildren(fiber, hideRootHostDoms, out, true);
+    visitChildren(fiber.b?.f ?? fiber, hideRootHostDoms, out, true);
 }
 function setUpdateBoundary(fiber: Fiber, boundary: Fiber | null | undefined): void {
     fiber.su = boundary ?? null;
