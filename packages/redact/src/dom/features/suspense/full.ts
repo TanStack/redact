@@ -113,7 +113,11 @@ function hideRootHostDoms(fiber: Fiber, out: Array<[
     }
     if (fiber.t === FiberTag.Portal)
         return;
-    visitChildren(fiber, hideRootHostDoms, out, true);
+    // A waiting boundary inside hides its own primary. Only its fallback shows.
+    if (fiber.t === FiberTag.Suspense && fiber.b?.f)
+        hideRootHostDoms(fiber.b.f, out);
+    else
+        visitChildren(fiber, hideRootHostDoms, out, true);
 }
 function setUpdateBoundary(fiber: Fiber, boundary: Fiber | null | undefined): void {
     fiber.su = boundary ?? null;
@@ -194,8 +198,16 @@ export function renderSuspense(fiber: Fiber): void {
     const checkpoint = checkpointCommit(fiber);
     // Retried primary work belongs to this attempt, not its old hidden boundary.
     // The checkpoint restores these update targets if it suspends again.
-    if (state.d)
+    const wasHidden = state.d;
+    if (wasHidden) {
         visitChildren(fiber, setUpdateBoundary, fiber.su, true);
+        // Show the primary before its children render: a boundary inside can hide
+        // its own part in this attempt. A new suspension rewinds this.
+        queueMutation(() => {
+            for (const [el, origDisplay] of wasHidden)
+                el.style.display = origDisplay;
+        });
+    }
     const prevHandler = suspendHandler;
     fiber.cx?.clear();
     let pendingThenable: any;
@@ -267,16 +279,10 @@ export function renderSuspense(fiber: Fiber): void {
     else {
         state.p = null;
         fiber.cx?.clear();
-        const wasHidden = !!state.d;
         // Render succeeded. Clean up any preserved-suspend state from a prior
         // suspension cycle: unhide primary, unmount the orphan fallback fiber.
-        if (state.d) {
+        if (wasHidden) {
             visitChildren(fiber, setUpdateBoundary, fiber.su, true);
-            const hidden = state.d;
-            queueMutation(() => {
-                for (const [el, origDisplay] of hidden)
-                    el.style.display = origDisplay;
-            });
             state.d = null;
         }
         if (state.f) {
