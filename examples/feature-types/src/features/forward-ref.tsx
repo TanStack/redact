@@ -13,7 +13,7 @@ export function ForwardRefDemo() {
   const plain = useRef<HTMLInputElement>(null)
   return (
     <>
-      <ForwardedInput />{' '}
+      <ForwardedInput ref={forwarded} />{' '}
       <button onClick={() => forwarded.current?.focus()}>Focus forwardRef input</button>
       <br />
       <RefPropInput ref={plain} />{' '}

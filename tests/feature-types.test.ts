@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import ts from 'typescript'
@@ -171,24 +171,25 @@ function deprecatedCalls(generated: string): Array<string> {
 
 describe('redact() feature types', () => {
   it('references one declaration file per disabled feature', () => {
-    const nano = generate({ preset: 'nano' }).source!
+    const nano = generate({ dts: true, preset: 'nano' }).source!
     expect(nano.match(/@tanstack\/redact\/disabled\/\w+/g)).toEqual(FEATURES.map((f) => `@tanstack/redact/disabled/${f}`))
     for (const feature of FEATURES) expect(existsSync(gatePath(feature))).toBe(true)
 
-    const full = generate({}).source!
+    const full = generate({ dts: true }).source!
     expect(full.match(/@tanstack\/redact\/disabled\/\w+/g)).toEqual(['@tanstack/redact/disabled/viewTransitions'])
 
-    const mixed = generate({ features: { context: false, viewTransitions: true } }).source!
+    const mixed = generate({ dts: true, features: { context: false, viewTransitions: true } }).source!
     expect(mixed.match(/@tanstack\/redact\/disabled\/\w+/g)).toEqual(['@tanstack/redact/disabled/context'])
   })
 
   it('honors the dts option and skips missing directories', () => {
     const custom = generate({ dts: 'src/custom.d.ts' }, { file: 'src/custom.d.ts' })
     expect(custom.source).toContain('disabled/viewTransitions')
+    expect(generate({}).source).toBeNull()
     expect(generate({ dts: false }).source).toBeNull()
 
     // The default path is skipped quietly in projects without src/.
-    const missing = generate({}, { makeSrc: false })
+    const missing = generate({ dts: true }, { makeSrc: false })
     expect(missing.source).toBeNull()
     expect(missing.warnings).toEqual([])
 
@@ -198,8 +199,37 @@ describe('redact() feature types', () => {
     expect(missingCustom.warnings[0]).toContain('does not exist')
   })
 
+  it('removes stale output across new plugin instances and preserves user files', () => {
+    const root = mkdtempSync(join(tmpdir(), 'redact-dts-'))
+    const first = join(root, 'first.d.ts')
+    const second = join(root, 'second.d.ts')
+    const config = { root, cacheDir: join(root, '.vite'), logger: { warn() {} } }
+    const configure = (dts: RedactOptions['dts']) => {
+      const plugin: any = redact(dts === undefined ? {} : { dts }).find((item) => item.name === 'redact')
+      plugin.configResolved(config)
+    }
+    try {
+      configure('first.d.ts')
+      expect(existsSync(first)).toBe(true)
+      configure('second.d.ts')
+      expect(existsSync(first)).toBe(false)
+      expect(existsSync(second)).toBe(true)
+      configure(false)
+      expect(existsSync(second)).toBe(false)
+
+      configure('second.d.ts')
+      writeFileSync(second, 'export {}\n')
+      configure(undefined)
+      expect(readFileSync(second, 'utf8')).toBe('export {}\n')
+      configure('second.d.ts')
+      expect(readFileSync(second, 'utf8')).toBe('export {}\n')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   it('reports type errors only where code uses a disabled feature', () => {
-    const { program, loaded, errorsIn } = typecheck(generate({ preset: 'nano' }).source!)
+    const { program, loaded, errorsIn } = typecheck(generate({ dts: true, preset: 'nano' }).source!)
     for (const feature of FEATURES) expect(loaded.has(gatePath(feature)), feature).toBe(true)
     // A gate file without imports or exports would declare an ambient 'react'
     // module that hides React's real types instead of augmenting them.
@@ -216,17 +246,17 @@ describe('redact() feature types', () => {
   })
 
   it('leaves enabled features untouched', () => {
-    const { errorsIn } = typecheck(generate({}).source!)
+    const { errorsIn } = typecheck(generate({ dts: true }).source!)
     expect(linesWithErrors(errorsIn(appPath))).toEqual(new Map())
 
-    const contextOnly = typecheck(generate({ features: { context: false } }).source!)
+    const contextOnly = typecheck(generate({ dts: true, features: { context: false } }).source!)
     expect([...linesWithErrors(contextOnly.errorsIn(appPath)).keys()].sort((a, b) => a - b))
       .toEqual([...expectedLines(['context']).keys()].sort((a, b) => a - b))
   })
 
   it('marks calls that cannot fail as deprecated', () => {
-    expect(deprecatedCalls(generate({ preset: 'nano' }).source!))
+    expect(deprecatedCalls(generate({ dts: true, preset: 'nano' }).source!))
       .toEqual(['addTransitionType', 'createPortal', 'hydrateRoot', 'lazy', 'memo'])
-    expect(deprecatedCalls(generate({}).source!)).toEqual(['addTransitionType'])
+    expect(deprecatedCalls(generate({ dts: true }).source!)).toEqual(['addTransitionType'])
   })
 })

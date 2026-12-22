@@ -2,7 +2,7 @@
 
 This app turns off every optional Redact feature and uses each one anyway, so TypeScript reports an error at each use.
 
-The app keeps `react`, `react-dom`, `@types/react`, and `@types/react-dom` installed. The `redact()` plugin writes `src/redact.gen.d.ts`. That file references one declaration file per disabled feature, and each one declaration-merges into React's types.
+The app keeps `react`, `react-dom`, `@types/react`, and `@types/react-dom` installed. With `dts: true`, the `redact()` plugin writes `src/redact.gen.d.ts`. That file references one declaration file per disabled feature, and each one declaration-merges into React's types.
 
 ## Run it
 

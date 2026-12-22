@@ -226,6 +226,9 @@ declare module 'node:fs' {
   export const existsSync: any
   export const readFileSync: any
   export const realpathSync: any
+  export const lstatSync: any
+  export const mkdirSync: any
+  export const unlinkSync: any
   export const writeFileSync: any
 }
 declare module 'node:path' {
