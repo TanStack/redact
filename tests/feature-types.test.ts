@@ -180,6 +180,12 @@ describe('redact() feature types', () => {
 
     const mixed = generate({ dts: true, features: { context: false, viewTransitions: true } }).source!
     expect(mixed.match(/@tanstack\/redact\/disabled\/\w+/g)).toEqual(['@tanstack/redact/disabled/context'])
+
+    // Skipped imports keep native React, so their types stay unchanged.
+    const skipped = generate({ dts: true, preset: 'nano', skip: ['react-dom', 'react-dom/client'] }).source!
+    expect(skipped.match(/@tanstack\/redact\/disabled\/\w+/g)).toEqual(
+      FEATURES.filter((f) => f !== 'portal' && f !== 'hydration').map((f) => `@tanstack/redact/disabled/${f}`),
+    )
   })
 
   it('honors the dts option and skips missing directories', () => {
@@ -255,7 +261,7 @@ describe('redact() feature types', () => {
 
       rmSync(record)
       mkdirSync(record)
-      expect(() => configure(false)).toThrow()
+      expect(() => configure(false)).not.toThrow()
       expect(existsSync(join(root, 'src/custom.d.ts'))).toBe(true)
     } finally {
       rmSync(root, { recursive: true, force: true })
