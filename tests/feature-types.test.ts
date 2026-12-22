@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import ts from 'typescript'
@@ -223,6 +223,35 @@ describe('redact() feature types', () => {
       expect(readFileSync(second, 'utf8')).toBe('export {}\n')
       configure('second.d.ts')
       expect(readFileSync(second, 'utf8')).toBe('export {}\n')
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('recovers from a lost or invalid cache record', () => {
+    const root = mkdtempSync(join(tmpdir(), 'redact-dts-'))
+    const generated = join(root, 'src/redact.gen.d.ts')
+    const record = join(root, '.vite/redact-feature-types.json')
+    const config = { root, cacheDir: join(root, '.vite'), logger: { warn() {} } }
+    const configure = (dts: RedactOptions['dts']) => {
+      const plugin: any = redact(dts === undefined ? {} : { dts }).find((item) => item.name === 'redact')
+      plugin.configResolved(config)
+    }
+    try {
+      mkdirSync(join(root, 'src'))
+      configure(true)
+      expect(existsSync(generated)).toBe(true)
+
+      writeFileSync(record, '{"root":')
+      expect(() => configure(undefined)).not.toThrow()
+      expect(existsSync(generated)).toBe(false)
+
+      configure(true)
+      rmSync(record)
+      configure('src/custom.d.ts')
+      expect(existsSync(generated)).toBe(false)
+      expect(existsSync(join(root, 'src/custom.d.ts'))).toBe(true)
+      expect(readdirSync(join(root, 'src')).filter((name) => name.endsWith('.tmp'))).toEqual([])
     } finally {
       rmSync(root, { recursive: true, force: true })
     }

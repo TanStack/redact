@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
@@ -40,27 +40,62 @@ function featureTypesSource(features: ResolvedFeatures): string {
   ].join('\n')
 }
 
+// Another Vite process may remove the same file first.
+function ignoreMissing<T>(action: () => T): T | undefined {
+  try {
+    return action()
+  } catch (error: any) {
+    if (error?.code !== 'ENOENT') throw error
+    return undefined
+  }
+}
+
+function isGeneratedFeatureTypes(file: string): boolean {
+  return ignoreMissing(() => lstatSync(file).isFile() &&
+    readFileSync(file, 'utf8').startsWith(featureTypesHeader + '\n')) ?? false
+}
+
+function removeGeneratedFeatureTypes(file: string): void {
+  if (isGeneratedFeatureTypes(file)) ignoreMissing(() => unlinkSync(file))
+}
+
+// Write a complete temporary file, then rename it over the destination, so
+// other processes never read a partial file.
+function writeFileAtomic(file: string, text: string): void {
+  const temporary = `${file}.${process.pid}.tmp`
+  writeFileSync(temporary, text)
+  renameSync(temporary, file)
+}
+
+function readFeatureTypesRecord(record: string): { root: string; file: string } | undefined {
+  try {
+    const value = JSON.parse(readFileSync(record, 'utf8'))
+    return typeof value?.root === 'string' && typeof value.file === 'string' ? value : undefined
+  } catch {
+    // Treat a missing or invalid record as absent.
+    return undefined
+  }
+}
+
 function updateFeatureTypes(
   config: { root: string; cacheDir: string; logger: { warn(message: string): void } },
   dts: RedactOptions['dts'],
   features: ResolvedFeatures,
 ): void {
+  const defaultFile = resolvePath(config.root, 'src/redact.gen.d.ts')
   const file = dts === true || typeof dts === 'string'
-    ? resolvePath(config.root, dts === true ? 'src/redact.gen.d.ts' : dts)
+    ? (dts === true ? defaultFile : resolvePath(config.root, dts))
     : undefined
   const cacheDir = config.cacheDir ?? resolvePath(config.root, 'node_modules/.vite')
   const record = resolvePath(cacheDir, 'redact-feature-types.json')
-  const previous = lstatSync(record, { throwIfNoEntry: false })?.isFile()
-    ? JSON.parse(readFileSync(record, 'utf8'))
-    : undefined
+  const previous = readFeatureTypesRecord(record)
 
   if (previous?.root === config.root && previous.file !== file) {
-    if (lstatSync(previous.file, { throwIfNoEntry: false })?.isFile() &&
-        readFileSync(previous.file, 'utf8').startsWith(featureTypesHeader + '\n')) {
-      unlinkSync(previous.file)
-    }
-    unlinkSync(record)
+    removeGeneratedFeatureTypes(previous.file)
+    ignoreMissing(() => unlinkSync(record))
   }
+  // The record can be lost with the cache, so also clean up the default file.
+  if (file !== defaultFile) removeGeneratedFeatureTypes(defaultFile)
 
   if (!file) return
   if (!existsSync(dirname(file))) {
@@ -76,10 +111,10 @@ function updateFeatureTypes(
   }
 
   const source = featureTypesSource(features)
-  if (current !== source) writeFileSync(file, source)
+  if (current !== source) writeFileAtomic(file, source)
   if (previous?.root !== config.root || previous.file !== file) {
     mkdirSync(cacheDir, { recursive: true })
-    writeFileSync(record, JSON.stringify({ root: config.root, file }))
+    writeFileAtomic(record, JSON.stringify({ root: config.root, file }))
   }
 }
 
