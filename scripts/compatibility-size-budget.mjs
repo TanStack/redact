@@ -470,7 +470,34 @@ const hydrationMismatchRows = {
   'default:client-total:react18': { min: 3 },
 }
 
+// Approved 2026-12-23 (R37, #177) for this exact base and runtime.
+const customPropertySsrBase = '92da9f1249dfab79d5f6c6a30b92d30ab1249716'
+const customPropertySsrFingerprint = '136cca8a187c3357ad81220513e75c6aec503c192864818cc6aadccfccad54dc'
+const customPropertySsrInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/custom-property-ssr-units.md',
+]
+const customPropertySsrRows = {
+  'full:server/index:react19': { min: 8, gzip: 3 },
+  'full:server/index:react18': { min: 8, gzip: 3, brotli: 4 },
+  'default:server/index:react19': { min: 8, gzip: 3 },
+  'default:server/index:react18': { min: 8, gzip: 3, brotli: 4 },
+  'nano:server/index:react19': { min: 8, gzip: 3 },
+  'nano:server/index:react18': { min: 8, gzip: 3, brotli: 4 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === customPropertySsrBase &&
+      fingerprintInputs(customPropertySsrInputs, new URL('../', import.meta.url)) === customPropertySsrFingerprint) {
+    const limits = customPropertySsrRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
   if (base === hydrationMismatchBase &&
       fingerprintInputs(hydrationMismatchInputs, new URL('../', import.meta.url)) === hydrationMismatchFingerprint) {
     const limits = hydrationMismatchRows[[row.profile, row.entry, row.target].join(':')]
