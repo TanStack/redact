@@ -446,7 +446,36 @@ export function waitingSuspenseAllowance(base, row, metric, fingerprint) {
   return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
 }
 
+// Approved 2026-12-23 (R10, #181, #154 and #137) for this exact base and runtime.
+const hydrationMismatchBase = '586d04566518573bb48dc1defdd6bfab85508956'
+const hydrationMismatchFingerprint = '44ba71a015536ea097cd50ba4cfe3b5f2bb03fd53889870a9676016642353df5'
+const hydrationMismatchInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/suspense-hydration-mismatch-suspend.md',
+]
+const hydrationMismatchRows = {
+  'full:dom/client:react19': { min: 3, brotli: 29 },
+  'full:dom/client:react18': { min: 3 },
+  'full:client-total:react19': { min: 3, gzip: 1 },
+  'full:client-total:react18': { min: 3, gzip: 1, brotli: 27 },
+  'default:dom/client:react19': { min: 3, brotli: 7 },
+  'default:dom/client:react18': { min: 3 },
+  'default:client-total:react19': { min: 3 },
+  'default:client-total:react18': { min: 3 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === hydrationMismatchBase &&
+      fingerprintInputs(hydrationMismatchInputs, new URL('../', import.meta.url)) === hydrationMismatchFingerprint) {
+    const limits = hydrationMismatchRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
   const waitingSuspense = waitingSuspenseAllowance(base, row, metric, base === waitingSuspenseApproval.base ? waitingSuspenseFingerprint() : undefined)
   if (waitingSuspense) return waitingSuspense
   const staleContext = staleContextAllowance(base, row, metric, base === staleContextApproval.base ? staleContextFingerprint() : undefined)
