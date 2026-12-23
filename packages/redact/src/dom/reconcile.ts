@@ -321,11 +321,22 @@ const ACCEPTED_ELEMENT_MARKERS = new Set<symbol>([
 // fallback branch. Features register here for element types that aren't
 // marker-based (e.g. Portal, where element.type IS the symbol).
 const TYPE_MATCHERS: TypeMatcher[] = [];
+// Retained Suspense primaries must retry their boundary, not commit a child
+// against the older props preserved by the failed attempt.
+function markPending(fiber: Fiber): Fiber {
+    fiber.g = true;
+    while (fiber.su) {
+        fiber = fiber.su;
+        fiber.b.u = true;
+        fiber.g = true;
+    }
+    return fiber;
+}
 function renderUpdates(root: FiberRoot, pending: Fiber[], update?: () => void): void {
-    pending.sort((a, b) => fiberDepth(a) - fiberDepth(b));
+    // Transition work below a waiting boundary renders from that boundary, in this pass.
     if (transitionRender)
-        for (const fiber of pending)
-            fiber.g = true;
+        pending = pending.map(markPending);
+    pending.sort((a, b) => fiberDepth(a) - fiberDepth(b));
     update?.();
     let suspended: Set<Fiber> | undefined;
     for (const fiber of pending) {
@@ -342,7 +353,9 @@ function renderUpdates(root: FiberRoot, pending: Fiber[], update?: () => void): 
         }
         // An ancestor earlier in this batch may have retained this subscriber.
         if (fiber.su) {
-            scheduleUpdate(fiber);
+            // A transition keeps its own queue. Work scheduled here would run again
+            // on each flush while the transition is held.
+            if (!transitionRender) scheduleUpdate(fiber);
             continue;
         }
         if (!transitionRender && fiber.bt) {
@@ -1319,15 +1332,8 @@ export function scheduleUpdate(fiber: Fiber): void {
     const root = findRoot(fiber);
     if (!root)
         return;
-    // Retained Suspense primaries must retry their boundary, not commit a child
-    // against the older props preserved by the failed attempt.
-    while (fiber.su) {
-        fiber = fiber.su;
-        fiber.b.u = true;
-        fiber.g = true;
-    }
     markTransitionUpdate && markTransitionUpdate(root);
-    root.p.add(fiber);
+    root.p.add(markPending(fiber));
     pendingRoots.add(root);
     if (isBatching)
         return;

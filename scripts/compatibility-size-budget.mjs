@@ -400,7 +400,55 @@ export function staleContextAllowance(base, row, metric, fingerprint) {
   return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
 }
 
+// Approved 2026-12-22 for the #201 and #202 waiting Suspense fixes only. Pin the exact
+// comparison base and runtime/build inputs; other patches, bases and rows get no allowance.
+const waitingSuspenseApproval = {
+  base: '66b84cdeb811021216267ce00d6789a1ec8ff541',
+  fingerprint: '1c8a8045239b87496a37ae2690881cd9fcbc4eacb75c18e237019465bfe6ee65',
+  rows: {
+    'full:dom/index:react19': { min: 86, gzip: 33, brotli: 8 },
+    'full:dom/index:react18': { min: 86, gzip: 33, brotli: 61 },
+    'full:dom/client:react19': { min: 93, gzip: 24, brotli: 25 },
+    'full:dom/client:react18': { min: 93, gzip: 27, brotli: 74 },
+    'full:client-total:react19': { min: 93, gzip: 22, brotli: 12 },
+    'full:client-total:react18': { min: 93, gzip: 35, brotli: 36 },
+    'default:dom/index:react19': { min: 85, gzip: 43, brotli: 51 },
+    'default:dom/index:react18': { min: 85, gzip: 43, brotli: 46 },
+    'default:dom/client:react19': { min: 92, gzip: 35, brotli: 29 },
+    'default:dom/client:react18': { min: 92, gzip: 30, brotli: 40 },
+    'default:client-total:react19': { min: 93, gzip: 24 },
+    'default:client-total:react18': { min: 93, gzip: 31, brotli: 85 },
+    'nano:dom/index:react19': { min: 32, gzip: 14, brotli: 27 },
+    'nano:dom/index:react18': { min: 32, gzip: 13, brotli: 20 },
+    'nano:dom/client:react19': { min: 32, gzip: 14 },
+    'nano:dom/client:react18': { min: 32, gzip: 14, brotli: 9 },
+    'nano:client-total:react19': { min: 32, gzip: 8, brotli: 13 },
+    'nano:client-total:react18': { min: 32, gzip: 6, brotli: 24 },
+  },
+}
+const waitingSuspenseInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/suspense-nested-transition-updates.md'
+]
+export function waitingSuspenseFingerprint(root = new URL('../', import.meta.url)) {
+  return fingerprintInputs(waitingSuspenseInputs, root)
+}
+export function waitingSuspenseAllowance(base, row, metric, fingerprint) {
+  if (base !== waitingSuspenseApproval.base || fingerprint !== waitingSuspenseApproval.fingerprint)
+    return 0
+  const limits = waitingSuspenseApproval.rows[`${row.profile}:${row.entry}:${row.target}`]
+  return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  const waitingSuspense = waitingSuspenseAllowance(base, row, metric, base === waitingSuspenseApproval.base ? waitingSuspenseFingerprint() : undefined)
+  if (waitingSuspense) return waitingSuspense
   const staleContext = staleContextAllowance(base, row, metric, base === staleContextApproval.base ? staleContextFingerprint() : undefined)
   if (staleContext) return staleContext
   const shell = shellReleaseAllowance(base, row, metric, base === shellReleaseBase ? shellReleaseFingerprint() : undefined)

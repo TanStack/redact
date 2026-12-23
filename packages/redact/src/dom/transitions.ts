@@ -51,6 +51,13 @@ export function t(root: FiberRoot, render: (root: FiberRoot, fibers: Fiber[], up
         if (pending.u === update) pending.u = undefined;
         for (const fiber of fibers) {
             pending.delete(fiber);
+            // A boundary that still waits rewound its attempt, with these updates.
+            // The transition is over, so they are normal updates for its next retry.
+            for (const hook of fiber.h ?? [])
+                for (let node = hook.t; node; node = node[0]) {
+                    node[1] = null;
+                    scheduleUpdate(fiber);
+                }
         }
         if (!pending.size) {
             const work = pending.s;
