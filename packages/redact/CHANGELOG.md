@@ -1,5 +1,13 @@
 # @tanstack/redact
 
+## 0.5.1
+
+### Patch Changes
+
+- Server rendering no longer adds `px` to numeric CSS custom properties such as `style={{ '--h': 262 }}`, so they hydrate without a style mismatch, matching React. ([#207](https://github.com/TanStack/redact/pull/207))
+
+- Show the fallback when a child suspends while a Suspense boundary client-renders after a hydration mismatch, instead of throwing a `RenderSuspenseCapture` out of `hydrateRoot` and leaving the boundary empty. ([#208](https://github.com/TanStack/redact/pull/208))
+
 ## 0.5.0
 
 ### Minor Changes
