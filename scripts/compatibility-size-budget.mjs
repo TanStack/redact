@@ -492,7 +492,46 @@ const customPropertySsrRows = {
   'nano:server/index:react18': { min: 8, gzip: 3, brotli: 4 },
 }
 
+// Measured under the 2026-12-24 small bug-fix rule for #144 on this base.
+const netZeroStoreBase = '01ca7a4d7c80055132de5a75b5bb1aecca7ed327'
+const netZeroStoreFingerprint = '9d25f8c0eb5fd5d9a9dc5d6d3d02348c2646ea6d138f27f65a9026c624485e97'
+const netZeroStoreInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/fix-external-store-net-zero-loop.md',
+]
+const netZeroStoreRows = {
+  'full:dom/index:react19': { min: 20, gzip: 10, brotli: 62 },
+  'full:dom/index:react18': { min: 20, gzip: 11 },
+  'full:dom/client:react19': { min: 20, gzip: 14 },
+  'full:dom/client:react18': { min: 20, gzip: 14, brotli: 22 },
+  'full:client-total:react19': { min: 20, gzip: 14, brotli: 7 },
+  'full:client-total:react18': { min: 20, gzip: 14 },
+  'default:dom/index:react19': { min: 19, gzip: 18, brotli: 18 },
+  'default:dom/index:react18': { min: 19, gzip: 18, brotli: 22 },
+  'default:dom/client:react19': { min: 20, gzip: 17, brotli: 14 },
+  'default:dom/client:react18': { min: 20, gzip: 17, brotli: 17 },
+  'default:client-total:react19': { min: 20, gzip: 14, brotli: 32 },
+  'default:client-total:react18': { min: 20, gzip: 15, brotli: 13 },
+  'nano:dom/index:react19': { min: 19, gzip: 11, brotli: 51 },
+  'nano:dom/index:react18': { min: 19, gzip: 11, brotli: 14 },
+  'nano:dom/client:react19': { min: 19, gzip: 13, brotli: 12 },
+  'nano:dom/client:react18': { min: 19, gzip: 14, brotli: 12 },
+  'nano:client-total:react19': { min: 19, gzip: 14 },
+  'nano:client-total:react18': { min: 19, gzip: 13 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === netZeroStoreBase &&
+      fingerprintInputs(netZeroStoreInputs, new URL('../', import.meta.url)) === netZeroStoreFingerprint) {
+    const limits = netZeroStoreRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
   if (base === customPropertySsrBase &&
       fingerprintInputs(customPropertySsrInputs, new URL('../', import.meta.url)) === customPropertySsrFingerprint) {
     const limits = customPropertySsrRows[[row.profile, row.entry, row.target].join(':')]
