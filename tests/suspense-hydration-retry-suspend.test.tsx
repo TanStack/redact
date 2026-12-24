@@ -52,8 +52,8 @@ it('waits when a boundary suspends while recovering from a mismatch during its h
   try {
     resolveFirst()
     await first
-    // Let the retry scheduled on `first` run while `second` is still pending.
-    await new Promise(resolve => setTimeout(resolve, 20))
+    // The retry scheduled on `first` shows the fallback while `second` is still pending.
+    await vi.waitFor(() => expect(container.querySelector('main')!.textContent).toBe('Loading'))
     expect(uncaught).toEqual([])
 
     resolveSecond()
