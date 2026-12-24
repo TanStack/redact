@@ -91,11 +91,13 @@ function styleToString(style: Record<string, unknown>): string {
   for (const key in style) {
     const v = style[key]
     if (v == null || v === false) continue
-    const kebab = key.startsWith('--')
+    // Custom properties (`--x`) stay unitless, like React and the DOM renderer.
+    const custom = key.startsWith('--')
+    const kebab = custom
       ? key
       : key.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()).replace(/^ms-/, '-ms-')
     const value =
-      typeof v === 'number' && !UNITLESS_STYLE.test(key) && v !== 0 ? v + 'px' : v
+      typeof v === 'number' && !custom && !UNITLESS_STYLE.test(key) && v !== 0 ? v + 'px' : v
     out += `${kebab}:${value};`
   }
   return out
