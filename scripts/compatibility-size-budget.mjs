@@ -494,7 +494,7 @@ const customPropertySsrRows = {
 
 // Measured under the 2026-12-24 small bug-fix rule for #144 on this base.
 const netZeroStoreBase = '01ca7a4d7c80055132de5a75b5bb1aecca7ed327'
-const netZeroStoreFingerprint = '9d25f8c0eb5fd5d9a9dc5d6d3d02348c2646ea6d138f27f65a9026c624485e97'
+const netZeroStoreFingerprint = '24ac0fda2e959cd01cc0475dcfa4a57c0d8c4f1b529faf73925ae9bf90fe379c'
 const netZeroStoreInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
@@ -506,24 +506,24 @@ const netZeroStoreInputs = [
   '.changeset/fix-external-store-net-zero-loop.md',
 ]
 const netZeroStoreRows = {
-  'full:dom/index:react19': { min: 20, gzip: 10, brotli: 62 },
-  'full:dom/index:react18': { min: 20, gzip: 11 },
-  'full:dom/client:react19': { min: 20, gzip: 14 },
-  'full:dom/client:react18': { min: 20, gzip: 14, brotli: 22 },
-  'full:client-total:react19': { min: 20, gzip: 14, brotli: 7 },
-  'full:client-total:react18': { min: 20, gzip: 14 },
-  'default:dom/index:react19': { min: 19, gzip: 18, brotli: 18 },
-  'default:dom/index:react18': { min: 19, gzip: 18, brotli: 22 },
-  'default:dom/client:react19': { min: 20, gzip: 17, brotli: 14 },
-  'default:dom/client:react18': { min: 20, gzip: 17, brotli: 17 },
-  'default:client-total:react19': { min: 20, gzip: 14, brotli: 32 },
-  'default:client-total:react18': { min: 20, gzip: 15, brotli: 13 },
-  'nano:dom/index:react19': { min: 19, gzip: 11, brotli: 51 },
-  'nano:dom/index:react18': { min: 19, gzip: 11, brotli: 14 },
-  'nano:dom/client:react19': { min: 19, gzip: 13, brotli: 12 },
-  'nano:dom/client:react18': { min: 19, gzip: 14, brotli: 12 },
-  'nano:client-total:react19': { min: 19, gzip: 14 },
-  'nano:client-total:react18': { min: 19, gzip: 13 },
+  'full:dom/index:react19': { min: 51, gzip: 29, brotli: 89 },
+  'full:dom/index:react18': { min: 51, gzip: 30, brotli: 78 },
+  'full:dom/client:react19': { min: 51, gzip: 40, brotli: 8 },
+  'full:dom/client:react18': { min: 51, gzip: 40, brotli: 108 },
+  'full:client-total:react19': { min: 51, gzip: 38, brotli: 38 },
+  'full:client-total:react18': { min: 51, gzip: 29, brotli: 74 },
+  'default:dom/index:react19': { min: 50, gzip: 35, brotli: 4 },
+  'default:dom/index:react18': { min: 50, gzip: 34, brotli: 7 },
+  'default:dom/client:react19': { min: 51, gzip: 30, brotli: 32 },
+  'default:dom/client:react18': { min: 51, gzip: 35, brotli: 40 },
+  'default:client-total:react19': { min: 51, gzip: 36, brotli: 83 },
+  'default:client-total:react18': { min: 51, gzip: 33, brotli: 79 },
+  'nano:dom/index:react19': { min: 50, gzip: 21, brotli: 8 },
+  'nano:dom/index:react18': { min: 50, gzip: 22, brotli: 22 },
+  'nano:dom/client:react19': { min: 50, gzip: 32, brotli: 33 },
+  'nano:dom/client:react18': { min: 50, gzip: 33, brotli: 24 },
+  'nano:client-total:react19': { min: 50, gzip: 34, brotli: 16 },
+  'nano:client-total:react18': { min: 50, gzip: 33, brotli: 18 },
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {

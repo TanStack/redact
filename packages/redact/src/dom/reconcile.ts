@@ -41,6 +41,7 @@ const pendingRoots = new Set<FiberRoot>();
 // all memo-wrapped and subscribe to stores; missing this bypass breaks nav
 // content updates even though the URL changes.
 let forceRerenderingFiber: Fiber | null = null;
+let retryingWithoutBoundary = false;
 // ---------------------------------------------------------------------------
 // Fiber creation
 // ---------------------------------------------------------------------------
@@ -546,7 +547,9 @@ export function invokeCommit<T>(fiber: Fiber | undefined, callback: () => T): T 
     }
 }
 export function renderFunction(fiber: Fiber, render = fiber.type, props = fiber.v ?? {}, ref?: any): void {
-    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m;
+    // A boundary-free suspension can leave hook values from a discarded
+    // render. Its next forced render must reconcile against the committed DOM.
+    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m && !retryingWithoutBoundary;
     fiber.cx?.clear();
     let rendered: ReactNode | typeof HOOK_BAILOUT;
     try {
@@ -942,12 +945,15 @@ function rerenderFiber(fiber: Fiber, root: FiberRoot): void {
     currentRoot = root;
     const finishHydration = resumeHydration(fiber, root);
     const prevForcing = forceRerenderingFiber;
+    const prevRetrying = retryingWithoutBoundary;
     forceRerenderingFiber = fiber;
+    retryingWithoutBoundary = !!fiber.bs;
     try {
         renderNode(fiber);
     }
     finally {
         forceRerenderingFiber = prevForcing;
+        retryingWithoutBoundary = prevRetrying;
         finishHydration?.();
         currentRoot = null;
     }
