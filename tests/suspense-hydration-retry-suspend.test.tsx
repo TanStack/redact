@@ -55,7 +55,7 @@ it('waits when a boundary suspends while recovering from a mismatch during its h
     // The retry scheduled on `first` shows the fallback while `second` is still pending.
     await vi.waitFor(() => {
       expect(container.querySelector('main')!.textContent).toBe('Loading')
-      expect(container.querySelector('main > i')!.style.display).not.toBe('none')
+      expect(getComputedStyle(container.querySelector('main > i')!).display).not.toBe('none')
     })
     expect(uncaught).toEqual([])
 

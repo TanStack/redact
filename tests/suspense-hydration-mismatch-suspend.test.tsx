@@ -42,7 +42,7 @@ it('shows the fallback when a boundary suspends while recovering from a hydratio
     expect(uncaught).toEqual([])
     await vi.waitFor(() => {
       expect(container.querySelector('main')!.textContent).toBe('Loading')
-      expect(container.querySelector('main > i')!.style.display).not.toBe('none')
+      expect(getComputedStyle(container.querySelector('main > i')!).display).not.toBe('none')
     })
 
     resolveLazy()
