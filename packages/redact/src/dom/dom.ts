@@ -69,6 +69,15 @@ export function setProp(el: Element, name: string, next: any, prev: any, isSvg: 
             return;
         } catch {}
     }
+    // React assigns a prop on a dashed tag as a property when the element
+    // declares one — the only way an object value reaches a web component. Its
+    // other dashed exclusions are SVG, already ruled out by `isSvg`.
+    if (!isSvg && name in el && el.localName.indexOf('-') !== -1 && el.localName !== 'annotation-xml') {
+        try {
+            (el as any)[name] = next;
+            return;
+        } catch {}
+    }
     const value = attributeValue(name, next, attr);
     if (value === null) el.removeAttribute(attr);
     else el.setAttribute(attr, value);
