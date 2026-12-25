@@ -217,7 +217,7 @@ export function rememberActivityEffect(fiber: Fiber, hook: Hook, effect: Effect)
 // a re-render when the thrown thenable settles. No boundary walk, no
 // fallback swap — children render empty during the pending window.
 export function defaultHandleSuspended(fiber: Fiber, thenable: Promise<any>): void {
-    fiber.bs = true;
+    fiber.bs = fiber.sr = true;
     const retry = () => scheduleUpdate(fiber);
     thenable.then(retry, retry);
 }
@@ -548,8 +548,8 @@ export function invokeCommit<T>(fiber: Fiber | undefined, callback: () => T): T 
 export function renderFunction(fiber: Fiber, render = fiber.type, props = fiber.v ?? {}, ref?: any): void {
     // A boundary-free suspension can leave hook values from a discarded
     // render. Its next forced render must reconcile against the committed DOM.
-    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m && !fiber.bs;
-    fiber.bs = false;
+    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m && !fiber.sr;
+    fiber.sr = false;
     fiber.cx?.clear();
     let rendered: ReactNode | typeof HOOK_BAILOUT;
     try {
@@ -1039,6 +1039,7 @@ function renderHost(fiber: Fiber): void {
     // dy cleared at rerender start; leaving true lets mid-render schedule persist
 }
 export function renderNode(fiber: Fiber): void {
+    fiber.bs = false;
     if (process.env.NODE_ENV !== 'production') {
         if (needsRefreshRemount(fiber))
             fiber = (function (fiber: Fiber): Fiber {
@@ -1070,11 +1071,6 @@ export function renderNode(fiber: Fiber): void {
         renderPendingChildren(fiber);
         return;
     }
-    // Function renderers consume the suspension marker only when they run.
-    // Memo and lazy can delegate to a function without changing the fiber.
-    if (fiber.t !== FiberTag.Function && fiber.t !== FiberTag.ForwardRef &&
-        fiber.t !== FiberTag.Memo && fiber.t !== FiberTag.Lazy)
-        fiber.bs = false;
     // Memo consumes pending state when it delegates to its inner renderer.
     if (fiber.t !== FiberTag.Memo)
         fiber.g = false;

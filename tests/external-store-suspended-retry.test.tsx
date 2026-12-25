@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest'
-import { memo, Suspense, useSyncExternalStore } from 'react'
+import { memo, startTransition, Suspense, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 
-it.each(['direct', 'boundary', 'stable child', 'memo child'] as const)(
+it.each(['direct', 'boundary', 'stable child', 'memo child', 'promise only'] as const)(
   'commits a fresh store snapshot after a suspended update (%s)',
   async mode => {
     const listeners = new Set<() => void>()
@@ -46,10 +46,13 @@ it.each(['direct', 'boundary', 'stable child', 'memo child'] as const)(
         expect(container.textContent).toBe('0')
       }
       flushSync(() => {
-        set(2)
-        set(1)
+        if (mode !== 'promise only') {
+          set(2)
+          set(1)
+        }
         ready = true
       })
+      if (mode === 'promise only') resolve()
       await new Promise(done => setTimeout(done, 25))
       expect(container.textContent).toBe('1')
     } finally {
@@ -59,3 +62,41 @@ it.each(['direct', 'boundary', 'stable child', 'memo child'] as const)(
     }
   },
 )
+
+it('commits a child store update while a skipped ancestor still suspends', async () => {
+  const listeners = new Set<() => void>()
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener)
+    return () => { listeners.delete(listener) }
+  }
+  let snapshot = 0
+  let suspend!: () => void
+  const gate = new Promise<never>(() => {})
+  function Child() {
+    return <b>{useSyncExternalStore(subscribe, () => snapshot)}</b>
+  }
+  function Parent() {
+    const [pending, setPending] = useState(false)
+    suspend = () => setPending(true)
+    if (pending) throw gate
+    return <Child/>
+  }
+  const child = <Parent/>
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  try {
+    flushSync(() => root.render(<div data-parent="initial">{child}</div>))
+    expect(container.textContent).toBe('0')
+    flushSync(suspend)
+    flushSync(() => root.render(<div data-parent="updated">{child}</div>))
+    expect(container.firstElementChild?.getAttribute('data-parent')).toBe('updated')
+    startTransition(() => {
+      snapshot = 1
+      for (const listener of listeners) listener()
+    })
+    await new Promise(done => setTimeout(done, 0))
+    expect(container.textContent).toBe('1')
+  } finally {
+    root.unmount()
+  }
+})
