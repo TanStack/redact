@@ -39,3 +39,23 @@ it('retains server nodes, ids and pre-hydration input on an attribute-only misma
     warning.mockRestore()
   }
 })
+
+it('applies the client input name during hydration, like React', () => {
+  const container = document.createElement('div')
+  container.innerHTML = '<form><input type="radio" name="server" value="a"><input type="radio" name="server" value="b"></form>'
+  document.body.append(container)
+  const [first, second] = [...container.querySelectorAll('input')] as [HTMLInputElement, HTMLInputElement]
+  const warning = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const root = hydrateRoot(container, <form><input type="radio" name="client" value="a" /><input type="radio" name="client" value="b" /></form>, {
+    onRecoverableError: () => {},
+  })
+  try {
+    expect(container.querySelectorAll('input')[0]).toBe(first)
+    expect(first.name).toBe('client')
+    expect(second.name).toBe('client')
+  } finally {
+    root.unmount()
+    container.remove()
+    warning.mockRestore()
+  }
+})

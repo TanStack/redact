@@ -421,6 +421,8 @@ function queueHydrationFormState(el: Element, props: any, tag: string): void {
             // inputs whose client default differs. This also preserves radio groups.
             input.checked = input.checked;
             input.defaultChecked = !!(props.checked ?? props.defaultChecked);
+            // Like React, set the client name last so it applies to the right radio group.
+            if (props.name != null) setProp(input, 'name', props.name, undefined, false);
         }
         else {
             syncTextareaValue(el as HTMLTextAreaElement, props, true);
