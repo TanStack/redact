@@ -92,8 +92,8 @@ function disconnectLayout(fiber: Fiber): void {
 function hideRootHostDoms(fiber: Fiber, out: Array<[
     HTMLElement,
     string
-]>): void {
-    if (fiber.t === FiberTag.Host) {
+]>, portalsOnly = false): void {
+    if (!portalsOnly && fiber.t === FiberTag.Host) {
         const el = fiber.n as HTMLElement;
         const existing = out.find(([node]) => node === el);
         const entry: [
@@ -109,12 +109,15 @@ function hideRootHostDoms(fiber: Fiber, out: Array<[
                 entry[1] = el.style.display;
             el.style.display = 'none';
         });
-        return;
+        portalsOnly = true;
     }
-    if (fiber.t === FiberTag.Portal)
+    // Skip a hidden Activity, and use the fallback of a nested waiting boundary.
+    if (fiber.t === FiberTag.Activity && fiber.v?.mode === 'hidden')
         return;
-    // A waiting boundary inside hides its own primary. Only its fallback shows.
-    visitChildren(fiber.b?.f ?? fiber, hideRootHostDoms, out, true);
+    if (fiber.t === FiberTag.Portal)
+        portalsOnly = false;
+    for (let child = (fiber.b?.f ?? fiber).c; child; child = child.s)
+        hideRootHostDoms(child, out, portalsOnly);
 }
 function setUpdateBoundary(fiber: Fiber, boundary: Fiber | null | undefined): void {
     fiber.su = boundary ?? null;

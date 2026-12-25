@@ -616,7 +616,35 @@ const hydrationAttributeRows = {
   'default:client-total:react18': { min: 204, gzip: 51, brotli: 64 },
 }
 
+// Measures hiding portal elements when their Suspense boundary suspends again.
+const suspendedPortalBase = '7053a6a6f39eafc6fe810a97d47d642a2c1667c3'
+const suspendedPortalFingerprint = '2f571dbc27549a38aa554077d7ff12f6796d5c3829d93b86bb289030c302ba5a'
+const suspendedPortalInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/hide-suspended-portals.md',
+]
+const suspendedPortalRows = {
+  'full:dom/client:react19': { min: 142, gzip: 53, brotli: 53 },
+  'full:dom/client:react18': { min: 142, gzip: 53, brotli: 31 },
+  'full:client-total:react19': { min: 142, gzip: 54, brotli: 61 },
+  'full:client-total:react18': { min: 142, gzip: 55, brotli: 9 },
+  'default:dom/client:react19': { min: 142, gzip: 53, brotli: 45 },
+  'default:dom/client:react18': { min: 142, gzip: 52, brotli: 91 },
+  'default:client-total:react19': { min: 142, gzip: 56, brotli: 49 },
+  'default:client-total:react18': { min: 142, gzip: 56, brotli: 32 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === suspendedPortalBase &&
+      fingerprintInputs(suspendedPortalInputs, new URL('../', import.meta.url)) === suspendedPortalFingerprint) {
+    return suspendedPortalRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === hydrationAttributeBase &&
       fingerprintInputs(hydrationAttributeInputs, new URL('../', import.meta.url)) === hydrationAttributeFingerprint) {
     const limits = hydrationAttributeRows[[row.profile, row.entry, row.target].join(':')]
