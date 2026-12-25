@@ -640,7 +640,30 @@ const suspendedPortalRows = {
   'default:client-total:react18': { min: 142, gzip: 56, brotli: 32 },
 }
 
+// Measures omitting empty server style attributes.
+const emptyStyleSsrBase = '4200bc8d24a3882066df3824fc9703769c72378e'
+const emptyStyleSsrFingerprint = '2435899b894e48cdc9912563659fc003ae664c93dcd7228c8df8846d330f72bf'
+const emptyStyleSsrInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/ssr-empty-style.md',
+]
+const emptyStyleSsrRows = {
+  react19: { min: 72, gzip: 20, brotli: 27 },
+  react18: { min: 72, gzip: 18, brotli: 29 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === emptyStyleSsrBase && row.entry === 'server/index' &&
+      ['full', 'default', 'nano'].includes(row.profile) &&
+      fingerprintInputs(emptyStyleSsrInputs, new URL('../', import.meta.url)) === emptyStyleSsrFingerprint) {
+    return emptyStyleSsrRows[row.target]?.[metric] ?? 0
+  }
   if (base === suspendedPortalBase &&
       fingerprintInputs(suspendedPortalInputs, new URL('../', import.meta.url)) === suspendedPortalFingerprint) {
     return suspendedPortalRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
