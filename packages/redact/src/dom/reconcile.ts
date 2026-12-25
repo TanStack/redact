@@ -217,7 +217,7 @@ export function rememberActivityEffect(fiber: Fiber, hook: Hook, effect: Effect)
 // a re-render when the thrown thenable settles. No boundary walk, no
 // fallback swap — children render empty during the pending window.
 export function defaultHandleSuspended(fiber: Fiber, thenable: Promise<any>): void {
-    fiber.bs = true;
+    fiber.bs = fiber.sr = true;
     const retry = () => scheduleUpdate(fiber);
     thenable.then(retry, retry);
 }
@@ -546,7 +546,10 @@ export function invokeCommit<T>(fiber: Fiber | undefined, callback: () => T): T 
     }
 }
 export function renderFunction(fiber: Fiber, render = fiber.type, props = fiber.v ?? {}, ref?: any): void {
-    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m;
+    // A boundary-free suspension can leave hook values from a discarded
+    // render. Its next forced render must reconcile against the committed DOM.
+    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m && !fiber.sr;
+    fiber.sr = false;
     fiber.cx?.clear();
     let rendered: ReactNode | typeof HOOK_BAILOUT;
     try {

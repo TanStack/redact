@@ -76,7 +76,7 @@ function getCurrentFiber(): Fiber {
     return f;
 }
 let hookEffects: any[] | undefined;
-// Bit 1 records a changed value; bit 2 records a processed reducer queue.
+// Bit 1 records a changed value; bit 2 records a processed update.
 let hookFlags = 0;
 export const HOOK_BAILOUT = Symbol();
 function nextHook(): Hook {
@@ -326,6 +326,9 @@ const DISPATCHER = {
         // if we return `true` during hydration, client and server diverge and
         // the tree mounts fresh next to the SSR fallback DOM.
         const value = (fiber.r ?? findRoot(fiber))?.h && getServerSnapshot ? getServerSnapshot() : getSnapshot();
+        // Preserve a notification even when its snapshot returns to the committed value.
+        hookFlags |= hook.c;
+        hook.c = 0;
         hookValue(hook, value);
         useEffectImpl(1, () => {
             let active = true;
@@ -337,6 +340,7 @@ const DISPATCHER = {
                         return;
                 }
                 catch { }
+                hook.c = 2;
                 scheduleUpdate(fiber);
             };
             const unsubscribe = subscribe(check);
