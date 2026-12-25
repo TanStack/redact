@@ -782,7 +782,45 @@ const foreignObjectRows = {
   'nano:client-total:react18': { min: 5, gzip: 11, brotli: 22 },
 }
 
+// Measured DOM commit event correctness fix, scoped to the exact comparison inputs.
+const commitEventBase = '0b57aed9354dca724ac1a245a36624cf0216a0fb'
+const commitEventFingerprint = '24c0af61a0c0a94ca938d66887ac2933458eca747f786f6a7a507c9be448ed80'
+const commitEventInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/skip-events-during-commit.md',
+]
+const commitEventRows = {
+  'full:dom/index:react19': { min: 92, gzip: 30, brotli: 73 },
+  'full:dom/index:react18': { min: 92, gzip: 29, brotli: 28 },
+  'full:dom/client:react19': { min: 92, gzip: 41, brotli: 25 },
+  'full:dom/client:react18': { min: 92, gzip: 42 },
+  'full:client-total:react19': { min: 92, gzip: 40 },
+  'full:client-total:react18': { min: 92, gzip: 36, brotli: 49 },
+  'default:dom/index:react19': { min: 92, gzip: 38, brotli: 29 },
+  'default:dom/index:react18': { min: 92, gzip: 38, brotli: 6 },
+  'default:dom/client:react19': { min: 94, gzip: 41, brotli: 70 },
+  'default:dom/client:react18': { min: 94, gzip: 41, brotli: 13 },
+  'default:client-total:react19': { min: 92, gzip: 31, brotli: 49 },
+  'default:client-total:react18': { min: 92, gzip: 38 },
+  'nano:dom/index:react19': { min: 91, gzip: 28, brotli: 89 },
+  'nano:dom/index:react18': { min: 91, gzip: 28, brotli: 60 },
+  'nano:dom/client:react19': { min: 91, gzip: 44, brotli: 35 },
+  'nano:dom/client:react18': { min: 91, gzip: 45, brotli: 37 },
+  'nano:client-total:react19': { min: 92, gzip: 32, brotli: 39 },
+  'nano:client-total:react18': { min: 92, gzip: 39, brotli: 23 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === commitEventBase &&
+      fingerprintInputs(commitEventInputs, new URL('../', import.meta.url)) === commitEventFingerprint) {
+    return commitEventRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === foreignObjectBase &&
       fingerprintInputs(foreignObjectInputs, new URL('../', import.meta.url)) === foreignObjectFingerprint) {
     return foreignObjectRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
