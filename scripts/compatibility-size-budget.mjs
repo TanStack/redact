@@ -588,7 +588,40 @@ const ownerDocumentRows = {
   'nano:client-total:react18': { min: 22, gzip: 7, brotli: 13 },
 }
 
+// Measured under the 2026-12-24 small bug-fix rule for #196 on this base.
+const hydrationAttributeBase = '729d62ffd8746490f42057e239fa958cd5749b1b'
+const hydrationAttributeFingerprint = 'bd2336853e38ab615ea3d73adcfe2f93c6efcc4efb6dc8fdad6505848cbd0398'
+const hydrationAttributeInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/retain-hydration-attributes.md',
+]
+const hydrationAttributeRows = {
+  'full:dom/index:react19': { min: 204, gzip: 42, brotli: 45 },
+  'full:dom/index:react18': { min: 204, gzip: 44, brotli: 21 },
+  'full:dom/client:react19': { min: 204, gzip: 40, brotli: 47 },
+  'full:dom/client:react18': { min: 204, gzip: 39, brotli: 39 },
+  'full:client-total:react19': { min: 204, gzip: 47 },
+  'full:client-total:react18': { min: 204, gzip: 47, brotli: 109 },
+  'default:dom/index:react19': { min: 204, gzip: 38, brotli: 12 },
+  'default:dom/index:react18': { min: 204, gzip: 38, brotli: 15 },
+  'default:dom/client:react19': { min: 204, gzip: 43, brotli: 27 },
+  'default:dom/client:react18': { min: 204, gzip: 43, brotli: 9 },
+  'default:client-total:react19': { min: 204, gzip: 54, brotli: 36 },
+  'default:client-total:react18': { min: 204, gzip: 51, brotli: 64 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === hydrationAttributeBase &&
+      fingerprintInputs(hydrationAttributeInputs, new URL('../', import.meta.url)) === hydrationAttributeFingerprint) {
+    const limits = hydrationAttributeRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
   if (base === ownerDocumentBase &&
       fingerprintInputs(ownerDocumentInputs, new URL('../', import.meta.url)) === ownerDocumentFingerprint) {
     const limits = ownerDocumentRows[[row.profile, row.entry, row.target].join(':')]

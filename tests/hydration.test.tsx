@@ -89,7 +89,7 @@ describe('hydrateRoot', () => {
     { tag: 'video', serverMuted: false },
     { tag: 'audio', serverMuted: true },
     { tag: 'audio', serverMuted: false },
-  ])('reports a genuine $tag muted mismatch from $serverMuted', ({ tag, serverMuted }) => {
+  ])('retains the server $tag muted attribute from $serverMuted', ({ tag, serverMuted }) => {
     const container = setupWithHTML(renderToString(
       React.createElement(tag, { muted: serverMuted }),
     ))
@@ -99,8 +99,8 @@ describe('hydrateRoot', () => {
     })
 
     try {
-      expect(errors.length).toBeGreaterThan(0)
-      expect(container.querySelector<HTMLMediaElement>(tag)?.muted).toBe(!serverMuted)
+      expect(errors).toEqual([])
+      expect(container.querySelector<HTMLMediaElement>(tag)?.defaultMuted).toBe(serverMuted)
     } finally {
       root.unmount()
       container.remove()
@@ -145,10 +145,10 @@ describe('hydrateRoot', () => {
     })
 
     it.each([
-      { serverValue: true, clientValue: false, expected: 'false' },
-      { serverValue: false, clientValue: true, expected: 'true' },
-      { serverValue: null, clientValue: false, expected: 'false' },
-    ])('reports a genuine mismatch from $serverValue to $clientValue', ({ serverValue, clientValue, expected }) => {
+      { serverValue: true, clientValue: false, expected: 'true' },
+      { serverValue: false, clientValue: true, expected: 'false' },
+      { serverValue: null, clientValue: false, expected: null },
+    ])('retains the server attribute from $serverValue when the client is $clientValue', ({ serverValue, clientValue, expected }) => {
       const container = setupWithHTML(renderToString(
         React.createElement('div', { [prop]: serverValue }),
       ))
@@ -158,7 +158,7 @@ describe('hydrateRoot', () => {
       })
 
       try {
-        expect(errors.length).toBeGreaterThan(0)
+        expect(errors).toEqual([])
         expect(container.querySelector('div')?.getAttribute(attr)).toBe(expected)
       } finally {
         root.unmount()
@@ -316,7 +316,7 @@ describe('hydrateRoot', () => {
     expect(container.querySelector('#server-only')).toBeNull()
   })
 
-  it('falls back to a clean client render on owned attribute mismatch', () => {
+  it('retains server DOM and attributes on an owned attribute mismatch', () => {
     function App() {
       return <img id="logo" alt="Solid" src="/solid.svg" />
     }
@@ -332,11 +332,11 @@ describe('hydrateRoot', () => {
     })
 
     const logo = container.querySelector('#logo') as HTMLImageElement
-    expect(errors.length).toBeGreaterThanOrEqual(1)
-    expect(logo).not.toBe(original)
+    expect(errors).toEqual([])
+    expect(logo).toBe(original)
     expect(container.querySelectorAll('#logo').length).toBe(1)
-    expect(logo.getAttribute('alt')).toBe('Solid')
-    expect(logo.getAttribute('src')).toBe('/solid.svg')
+    expect(logo.getAttribute('alt')).toBe('React')
+    expect(logo.getAttribute('src')).toBe('/react.svg')
   })
 
   it('hydrates useId values emitted by SSR', () => {
@@ -435,7 +435,7 @@ describe('hydrateRoot', () => {
     ])
   })
 
-  it('recovers when a generated useId attribute differs from the server', () => {
+  it('retains a generated useId attribute that differs from the server', () => {
     function App() {
       const id = React.useId()
       return <button id={`radix-${id}`}>Open</button>
@@ -449,9 +449,9 @@ describe('hydrateRoot', () => {
       onRecoverableError: (e) => errors.push(e),
     })
 
-    expect(errors).toHaveLength(1)
-    expect(container.querySelector('button')).not.toBe(originalButton)
-    expect(container.querySelector('button')?.id).toMatch(/^radix-:r[0-9a-z]+$/)
+    expect(errors).toEqual([])
+    expect(container.querySelector('button')).toBe(originalButton)
+    expect(container.querySelector('button')?.id).toBe('radix-:R2')
   })
 
   it('clears the container if clean client render also throws', () => {
