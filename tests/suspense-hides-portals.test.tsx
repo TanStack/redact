@@ -85,4 +85,46 @@ describe('Suspense hides portal content while showing a fallback', () => {
     expect(bold.style.display).toBe('')
     await act(async () => root.unmount())
   })
+  for (const inPortal of [true, false]) {
+    it(`keeps a hidden Activity's display when it is revealed during a retry${inPortal ? ' in a portal' : ''}`, async () => {
+      const Activity: any = (React as any).Activity
+      const target = document.createElement('section')
+      document.body.appendChild(target)
+      let resolve!: () => void
+      const promise = new Promise<void>((r) => (resolve = r))
+      let suspend = false
+      function Child() {
+        if (suspend) throw promise
+        return <span>ok</span>
+      }
+      function App({ s, mode }: { s: boolean; mode: string }) {
+        const inner = (
+          <Activity mode={mode}>
+            <b style={{ display: 'inline' }}>x</b>
+          </Activity>
+        )
+        return (
+          <React.Suspense fallback={<i>fallback</i>}>
+            {s ? <Child /> : <span>ok</span>}
+            {inPortal ? <div>{createPortal(inner, target)}</div> : inner}
+          </React.Suspense>
+        )
+      }
+      const container = document.createElement('div')
+      document.body.appendChild(container)
+      const root = createRoot(container)
+      await act(async () => root.render(<App s={false} mode="hidden" />))
+      const bold = (inPortal ? target : container).querySelector('b')!
+      expect(bold.style.display).toBe('none')
+      suspend = true
+      await act(async () => root.render(<App s mode="hidden" />))
+      await act(async () => root.render(<App s mode="visible" />))
+      expect(bold.style.display).toBe('none')
+      suspend = false
+      await act(async () => resolve())
+      expect(container.textContent).not.toContain('fallback')
+      expect(bold.style.display).toBe('inline')
+      await act(async () => root.unmount())
+    })
+  }
 })

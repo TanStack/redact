@@ -115,16 +115,16 @@ function hideRootHostDoms(fiber: Fiber, out: Array<[
     }
     // A portal's own top-level nodes are hidden too, like React.
     // A waiting boundary inside hides its own primary. Only its fallback shows.
-    visitChildren(fiber.b?.f ?? fiber, hideRootHostDoms, out, true);
+    // A hidden Activity already hides its nodes and restores them itself.
+    if (fiber.t !== FiberTag.Activity || fiber.v?.mode !== 'hidden')
+        visitChildren(fiber.b?.f ?? fiber, hideRootHostDoms, out, true);
 }
 function hidePortalsBelow(fiber: Fiber, out: Array<[
     HTMLElement,
     string
 ]>): void {
-    if (fiber.t === FiberTag.Portal)
-        visitChildren(fiber, hideRootHostDoms, out, true);
-    else if (fiber.t !== FiberTag.Activity || fiber.v?.mode !== 'hidden')
-        visitChildren(fiber.b?.f ?? fiber, hidePortalsBelow, out, true);
+    if (fiber.t !== FiberTag.Activity || fiber.v?.mode !== 'hidden')
+        visitChildren(fiber.b?.f ?? fiber, fiber.t === FiberTag.Portal ? hideRootHostDoms : hidePortalsBelow, out, true);
 }
 function setUpdateBoundary(fiber: Fiber, boundary: Fiber | null | undefined): void {
     fiber.su = boundary ?? null;

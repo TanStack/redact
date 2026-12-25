@@ -102,11 +102,11 @@ const OWNER_DOCUMENT_SIZE_ALLOWANCE = {
 
 // Measured suspended portal visibility cost, [source, built].
 const SUSPENDED_PORTAL_SIZE_ALLOWANCE = {
-  'client total (default Vite)': [37, 47],
-  'redact/dom-client (activity=stub)': [39, 27],
-  'redact/dom-client (fragmentRefs=stub)': [6, 0],
-  'redact/dom-client (viewTransitions=stub)': [39, 36],
-  'redact/dom-client (context=stub)': [15, 1],
+  'client total (default Vite)': [38, 48],
+  'redact/dom-client (activity=stub)': [38, 28],
+  'redact/dom-client (fragmentRefs=stub)': [3, 0],
+  'redact/dom-client (viewTransitions=stub)': [38, 35],
+  'redact/dom-client (context=stub)': [13, 1],
 }
 
 let failed = false
