@@ -526,7 +526,40 @@ const netZeroStoreRows = {
   'nano:client-total:react18': { min: 39, gzip: 20 },
 }
 
+// Measured under the 2026-12-24 small bug-fix rule for #153 on this base.
+const deferredObjectBase = '44132b6f9b293690579f481b98fcd8e9f63cf4df'
+const deferredObjectFingerprint = '423f72eb67b7754daf8ed3ea47ebd2de9768c2c6a9aec90560aa013215923596'
+const deferredObjectInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/fix-deferred-render-object-loop.md',
+]
+const deferredObjectRows = {
+  'full:dom/index:react19': { min: 12, gzip: 10, brotli: 10 },
+  'full:dom/index:react18': { min: 12, gzip: 8 },
+  'full:dom/client:react19': { min: 12, gzip: 7, brotli: 12 },
+  'full:dom/client:react18': { min: 12, gzip: 8, brotli: 3 },
+  'full:client-total:react19': { min: 12, gzip: 10, brotli: 23 },
+  'full:client-total:react18': { min: 12, gzip: 8 },
+  'default:dom/index:react19': { min: 12, gzip: 6, brotli: 4 },
+  'default:dom/index:react18': { min: 12, gzip: 6 },
+  'default:dom/client:react19': { min: 12, gzip: 8, brotli: 5 },
+  'default:dom/client:react18': { min: 12, gzip: 9, brotli: 8 },
+  'default:client-total:react19': { min: 12, gzip: 7, brotli: 1 },
+  'default:client-total:react18': { min: 12, gzip: 8 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === deferredObjectBase &&
+      fingerprintInputs(deferredObjectInputs, new URL('../', import.meta.url)) === deferredObjectFingerprint) {
+    const limits = deferredObjectRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
   if (base === netZeroStoreBase &&
       fingerprintInputs(netZeroStoreInputs, new URL('../', import.meta.url)) === netZeroStoreFingerprint) {
     const limits = netZeroStoreRows[[row.profile, row.entry, row.target].join(':')]
