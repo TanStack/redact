@@ -1013,7 +1013,8 @@ function renderHost(fiber: Fiber): void {
         attachRef(fiber, fiber.n);
     }
     else if (prev !== props) {
-        queueMutation(() => applyHostProps(fiber.n as Element, props, prev, isSvg, isInput, isTextarea, deferValue));
+        queueMutation(() => invokeCommit(fiber, () =>
+            applyHostProps(fiber.n as Element, props, prev, isSvg, isInput, isTextarea, deferValue)));
     }
     if (process.env.NODE_ENV !== 'production') {
         const node = fiber.n!;

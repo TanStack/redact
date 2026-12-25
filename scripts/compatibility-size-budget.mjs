@@ -554,7 +554,46 @@ const deferredObjectRows = {
   'default:client-total:react18': { min: 12, gzip: 8 },
 }
 
+// Measured under the 2026-12-24 small bug-fix rule for host prop update errors on this base.
+const hostPropErrorBase = 'f0725c50b96bd397da5df1277da794b79533c98a'
+const hostPropErrorFingerprint = 'd6da853c9dffc03d0b13156ab092ed2fc241cb7224facd33c7ac4929d78278f5'
+const hostPropErrorInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/host-update-error-boundaries.md',
+]
+const hostPropErrorRows = {
+  'full:dom/index:react19': { min: 9, gzip: 2, brotli: 1 },
+  'full:dom/index:react18': { min: 9, gzip: 4, brotli: 31 },
+  'full:dom/client:react19': { min: 9, gzip: 6 },
+  'full:dom/client:react18': { min: 9, gzip: 5, brotli: 52 },
+  'full:client-total:react19': { min: 9, gzip: 3 },
+  'full:client-total:react18': { min: 9, gzip: 6, brotli: 42 },
+  'default:dom/index:react19': { min: 9, gzip: 3, brotli: 35 },
+  'default:dom/index:react18': { min: 9, gzip: 3 },
+  'default:dom/client:react19': { min: 9, gzip: 3, brotli: 25 },
+  'default:dom/client:react18': { min: 9, gzip: 3, brotli: 20 },
+  'default:client-total:react19': { min: 9, gzip: 2 },
+  'default:client-total:react18': { min: 9, gzip: 1, brotli: 21 },
+  'nano:dom/index:react19': { min: 9, gzip: 3 },
+  'nano:dom/index:react18': { min: 9, gzip: 3 },
+  'nano:dom/client:react19': { min: 9, gzip: 3, brotli: 3 },
+  'nano:dom/client:react18': { min: 9, gzip: 2 },
+  'nano:client-total:react19': { min: 9, gzip: 4 },
+  'nano:client-total:react18': { min: 9, gzip: 3, brotli: 9 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === hostPropErrorBase &&
+      fingerprintInputs(hostPropErrorInputs, new URL('../', import.meta.url)) === hostPropErrorFingerprint) {
+    const limits = hostPropErrorRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
   if (base === deferredObjectBase &&
       fingerprintInputs(deferredObjectInputs, new URL('../', import.meta.url)) === deferredObjectFingerprint) {
     const limits = deferredObjectRows[[row.profile, row.entry, row.target].join(':')]
