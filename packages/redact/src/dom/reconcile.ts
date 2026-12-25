@@ -119,22 +119,26 @@ export function childrenToArray(children: ReactNode): NormalizedChild[] {
 // DOM navigation helpers
 // ---------------------------------------------------------------------------
 export const fiberDepth = (fiber: Fiber): number => (fiber.d ??= fiber.p ? fiberDepth(fiber.p) + 1 : 0);
-function pushChildren(node: ReactNode, out: NormalizedChild[], ids?: bigint[], path = 1n): void {
+function pushChildren(node: ReactNode, out: NormalizedChild[], ids?: bigint[], path?: bigint): void {
     if (node == null || typeof node === 'boolean' || isTextContent(node)) {
         out.push(node == null || typeof node === 'boolean' || node === '' ? null : '' + node);
-        ids?.push(path);
+        ids?.push(path ?? 1n);
         return;
     }
     if (Array.isArray(node)) {
-        for (let i = 0; i < node.length; i++)
-            pushChildren(node[i], out, ids, ids ? forkId(path, node.length, i) : path);
+        // A child list occupies one slot in its parent. Expand it at its fragment.
+        if (path) {
+            out.push({ $$typeof: REACT_ELEMENT_TYPE, type: REACT_FRAGMENT_TYPE, props: { children: node } } as ReactElement);
+            ids?.push(path);
+        } else for (let i = 0; i < node.length; i++)
+            pushChildren(node[i], out, ids, ids ? forkId(1n, node.length, i) : 1n);
         return;
     }
     if (isObject(node)) {
         const t = (node as any).$$typeof;
         if (ACCEPTED_ELEMENT_MARKERS.has(t)) {
             out.push(node as ReactElement);
-            ids?.push(path);
+            ids?.push(path ?? 1n);
             return;
         }
         // Raw React.lazy as a child. RSC Flight encodes 'use client' components
@@ -149,11 +153,11 @@ function pushChildren(node: ReactNode, out: NormalizedChild[], ids?: bigint[], p
         }
     }
     if (isIterable(node)) {
-        if (ids)
+        if (path || ids)
             pushChildren(Array.from(node as Iterable<ReactNode>), out, ids, path);
         else
             for (const item of node as Iterable<ReactNode>)
-                pushChildren(item, out);
+                pushChildren(item, out, undefined, 1n);
     }
 }
 export function scheduleLifecycle(fiber: Fiber, fn: () => void): void {
