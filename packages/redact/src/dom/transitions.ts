@@ -108,7 +108,10 @@ function enqueue(fiber: Fiber, scope?: ActionScope | null): void {
     }
     if (ReactSharedInternals.F) {
         if (fresh)
-            queueCommitEffects(() => scheduleUpdate(fiber));
+            queueCommitEffects(() => {
+                if (pending!.has(fiber))
+                    scheduleUpdate(fiber);
+            });
     }
     else
         scheduleUpdate(fiber);
