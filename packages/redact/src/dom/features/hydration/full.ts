@@ -237,6 +237,10 @@ function hydrateProps(fiber: Fiber, el: Element, props: Record<string, any>, tag
             }
         }
 
+        if (mismatch && !recoverInPlace && !(k[0] === 'o' && k[1] === 'n') && k !== 'dangerouslySetInnerHTML') {
+            if (process.env.NODE_ENV !== 'production') runWithOwnerStack(readOwnerStack(fiber), () => console.error(new Error(`Hydration attribute mismatch on <${tag}> for "${k}". The server attribute is retained.`)));
+            continue;
+        }
         if (mismatch) {
             if (recoverInPlace) queueProp(el, k, value, undefined, isSvg);
             failHydration(fiber, process.env.NODE_ENV !== 'production' ? new Error(`Hydration mismatch on <${tag}> for "${k}".`) : undefined, recoverInPlace);

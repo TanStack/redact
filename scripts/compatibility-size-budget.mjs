@@ -588,7 +588,40 @@ const ownerDocumentRows = {
   'nano:client-total:react18': { min: 22, gzip: 7, brotli: 13 },
 }
 
+// Measured under the 2026-12-24 small bug-fix rule for #196 on this base.
+const hydrationAttributeBase = '1edc2d73f8bab5187cba6edbfa5c45c5f4208834'
+const hydrationAttributeFingerprint = 'e0efedfe52b7684f2eb64f4a01605d812dad53ff8d79eb83b6e014d39ec82a08'
+const hydrationAttributeInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/retain-hydration-attributes.md',
+]
+const hydrationAttributeRows = {
+  'full:dom/index:react19': { min: 65, gzip: 14, brotli: 15 },
+  'full:dom/index:react18': { min: 65, gzip: 14, brotli: 17 },
+  'full:dom/client:react19': { min: 67, gzip: 15, brotli: 83 },
+  'full:dom/client:react18': { min: 67, gzip: 12, brotli: 15 },
+  'full:client-total:react19': { min: 65, gzip: 17 },
+  'full:client-total:react18': { min: 65, gzip: 16 },
+  'default:dom/index:react19': { min: 65, gzip: 14, brotli: 1 },
+  'default:dom/index:react18': { min: 65, gzip: 14, brotli: 41 },
+  'default:dom/client:react19': { min: 65, gzip: 17, brotli: 11 },
+  'default:dom/client:react18': { min: 65, gzip: 17, brotli: 41 },
+  'default:client-total:react19': { min: 65, gzip: 14 },
+  'default:client-total:react18': { min: 65, gzip: 15 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === hydrationAttributeBase &&
+      fingerprintInputs(hydrationAttributeInputs, new URL('../', import.meta.url)) === hydrationAttributeFingerprint) {
+    const limits = hydrationAttributeRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
   if (base === ownerDocumentBase &&
       fingerprintInputs(ownerDocumentInputs, new URL('../', import.meta.url)) === ownerDocumentFingerprint) {
     const limits = ownerDocumentRows[[row.profile, row.entry, row.target].join(':')]
