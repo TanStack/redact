@@ -80,6 +80,9 @@ export function adaptReact18(code: string, id: string, module: string, version: 
     }
   }
   visit(parse(code))
-  if (edits !== expected) throw new Error(`React ${version} adaptation failed for ${module}: expected ${expected} protocol edits, found ${edits}`)
+  if (edits !== expected) {
+    const protocol = isReact18 ? '18' : version
+    throw new Error(`React ${protocol} adaptation failed for ${module}: expected ${expected} protocol edits, found ${edits}`)
+  }
   return { code: output.toString(), map: output.generateMap({ source: id, includeContent: true, hires: true }) }
 }
