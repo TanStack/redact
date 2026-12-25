@@ -74,12 +74,14 @@ export function setProp(el: Element, name: string, next: any, prev: any, isSvg: 
     else el.setAttribute(attr, value);
 }
 function setStyleProperty(style: CSSStyleDeclaration, key: string, value: any): void {
+    if (value == null || typeof value === 'boolean')
+        value = '';
     if (key[0] === '-') {
-        style.setProperty(key, value == null ? '' : '' + value);
+        style.setProperty(key, '' + value);
     }
     else {
         ;
-        (style as any)[key] = value == null || value === '' ? ''
+        (style as any)[key] = value === '' ? ''
             : value + (typeof value === 'number' && !UNITLESS_STYLE.test(key) ? 'px' : '');
     }
 }
