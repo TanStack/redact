@@ -111,8 +111,7 @@ function hideRootHostDoms(fiber: Fiber, out: Array<[
         });
         return;
     }
-    if (fiber.t === FiberTag.Portal)
-        return;
+    // A portal's own top-level nodes are hidden too, like React.
     // A waiting boundary inside hides its own primary. Only its fallback shows.
     visitChildren(fiber.b?.f ?? fiber, hideRootHostDoms, out, true);
 }
