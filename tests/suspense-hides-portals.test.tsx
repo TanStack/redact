@@ -52,4 +52,37 @@ describe('Suspense hides portal content while showing a fallback', () => {
     expect(under.style.display).toBe('')
     await act(async () => root.unmount())
   })
+
+  it('hides portals nested inside a host element', async () => {
+    const target = document.createElement('section')
+    document.body.appendChild(target)
+    let resolve!: () => void
+    const promise = new Promise<void>((r) => (resolve = r))
+    let suspend = false
+    function Child() {
+      if (suspend) throw promise
+      return <span>ok</span>
+    }
+    function App({ s }: { s: boolean }) {
+      return (
+        <React.Suspense fallback={<i>fallback</i>}>
+          {s ? <Child /> : <span>ok</span>}
+          <div>{createPortal(<b>modal</b>, target)}</div>
+        </React.Suspense>
+      )
+    }
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    await act(async () => root.render(<App s={false} />))
+    const bold = target.querySelector('b')!
+    suspend = true
+    await act(async () => root.render(<App s />))
+    expect(bold.style.display).toBe('none')
+    suspend = false
+    await act(async () => resolve())
+    expect(target.querySelector('b')).toBe(bold)
+    expect(bold.style.display).toBe('')
+    await act(async () => root.unmount())
+  })
 })

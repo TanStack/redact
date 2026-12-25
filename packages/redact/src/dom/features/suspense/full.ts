@@ -109,11 +109,22 @@ function hideRootHostDoms(fiber: Fiber, out: Array<[
                 entry[1] = el.style.display;
             el.style.display = 'none';
         });
+        // Like React, also hide the nearest portals below this element.
+        visitChildren(fiber, hidePortalsBelow, out, true);
         return;
     }
     // A portal's own top-level nodes are hidden too, like React.
     // A waiting boundary inside hides its own primary. Only its fallback shows.
     visitChildren(fiber.b?.f ?? fiber, hideRootHostDoms, out, true);
+}
+function hidePortalsBelow(fiber: Fiber, out: Array<[
+    HTMLElement,
+    string
+]>): void {
+    if (fiber.t === FiberTag.Portal)
+        visitChildren(fiber, hideRootHostDoms, out, true);
+    else if (fiber.t !== FiberTag.Activity || fiber.v?.mode !== 'hidden')
+        visitChildren(fiber.b?.f ?? fiber, hidePortalsBelow, out, true);
 }
 function setUpdateBoundary(fiber: Fiber, boundary: Fiber | null | undefined): void {
     fiber.su = boundary ?? null;
