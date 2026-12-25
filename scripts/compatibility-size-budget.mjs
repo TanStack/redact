@@ -716,7 +716,7 @@ const lazyMemoRows = {
 
 // Measured nullish className correctness fix, scoped to the exact comparison inputs.
 const nullishClassNameBase = '48ed8d8f8488dc717c4b6c06781644577f1b66f2'
-const nullishClassNameFingerprint = 'f8b4b7d3f5d8511d2e3b0cd9a4b8b010ff7cb832fb00f517e98e6148b447b8ad'
+const nullishClassNameFingerprint = '329c59590909c90273e66ee445d0b8d78697ffc2af2e4dc4494ad7234e24d5ab'
 const nullishClassNameInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
