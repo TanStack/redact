@@ -414,7 +414,10 @@ function queueHydrationFormState(el: Element, props: any, tag: string): void {
             if (props.type != null)
                 input.type = props.type;
             const value = props.value ?? props.defaultValue;
-            if (value != null && (props.value != null || (input.type !== 'submit' && input.type !== 'reset'))) {
+            if (value != null) {
+                // React leaves the server's button value and name alone in this case.
+                if (props.value == null && (props.type === 'submit' || props.type === 'reset'))
+                    return;
                 input.defaultValue = '' + value;
             }
             // Mark checked as dirty before changing its default, including clean SSR

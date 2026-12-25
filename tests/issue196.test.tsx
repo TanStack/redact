@@ -79,3 +79,23 @@ it.each([true, false, () => {}])('keeps the server input name when the client na
     warning.mockRestore()
   }
 })
+
+it.each(['submit', 'reset'])('retains an uncontrolled %s button name with a client default value', async type => {
+  const container = document.createElement('div')
+  container.innerHTML = `<input type="${type}" name="server">`
+  document.body.append(container)
+  const input = container.querySelector('input')!
+  const warning = vi.spyOn(console, 'error').mockImplementation(() => {})
+  let root: Root | undefined
+  try {
+    await React.act(async () => {
+      root = hydrateRoot(container, <input type={type} name="client" defaultValue="client default" />)
+    })
+    expect(container.querySelector('input')).toBe(input)
+    expect(input.name).toBe('server')
+  } finally {
+    root?.unmount()
+    container.remove()
+    warning.mockRestore()
+  }
+})
