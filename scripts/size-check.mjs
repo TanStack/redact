@@ -75,9 +75,8 @@ const HYDRATION_MISMATCH_SIZE_ALLOWANCE = {
 
 // Measured #144 net-zero store update cost, [source, built].
 const NET_ZERO_STORE_SIZE_ALLOWANCE = {
-  'client total (default Vite)': [30, 39],
-  'redact/dom-client (activity=stub)': [14, 1],
-  'redact/dom-client (viewTransitions=stub)': [23, 35],
+  'client total (default Vite)': [29, 32],
+  'redact/dom-client (viewTransitions=stub)': [20, 26],
 }
 
 let failed = false

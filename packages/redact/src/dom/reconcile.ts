@@ -41,7 +41,6 @@ const pendingRoots = new Set<FiberRoot>();
 // all memo-wrapped and subscribe to stores; missing this bypass breaks nav
 // content updates even though the URL changes.
 let forceRerenderingFiber: Fiber | null = null;
-let retryingWithoutBoundary = false;
 // ---------------------------------------------------------------------------
 // Fiber creation
 // ---------------------------------------------------------------------------
@@ -549,7 +548,8 @@ export function invokeCommit<T>(fiber: Fiber | undefined, callback: () => T): T 
 export function renderFunction(fiber: Fiber, render = fiber.type, props = fiber.v ?? {}, ref?: any): void {
     // A boundary-free suspension can leave hook values from a discarded
     // render. Its next forced render must reconcile against the committed DOM.
-    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m && !retryingWithoutBoundary;
+    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m && !fiber.bs;
+    fiber.bs = false;
     fiber.cx?.clear();
     let rendered: ReactNode | typeof HOOK_BAILOUT;
     try {
@@ -945,15 +945,12 @@ function rerenderFiber(fiber: Fiber, root: FiberRoot): void {
     currentRoot = root;
     const finishHydration = resumeHydration(fiber, root);
     const prevForcing = forceRerenderingFiber;
-    const prevRetrying = retryingWithoutBoundary;
     forceRerenderingFiber = fiber;
-    retryingWithoutBoundary = !!fiber.bs;
     try {
         renderNode(fiber);
     }
     finally {
         forceRerenderingFiber = prevForcing;
-        retryingWithoutBoundary = prevRetrying;
         finishHydration?.();
         currentRoot = null;
     }
@@ -1042,7 +1039,6 @@ function renderHost(fiber: Fiber): void {
     // dy cleared at rerender start; leaving true lets mid-render schedule persist
 }
 export function renderNode(fiber: Fiber): void {
-    fiber.bs = false;
     if (process.env.NODE_ENV !== 'production') {
         if (needsRefreshRemount(fiber))
             fiber = (function (fiber: Fiber): Fiber {
@@ -1074,6 +1070,11 @@ export function renderNode(fiber: Fiber): void {
         renderPendingChildren(fiber);
         return;
     }
+    // Function renderers consume the suspension marker only when they run.
+    // Memo and lazy can delegate to a function without changing the fiber.
+    if (fiber.t !== FiberTag.Function && fiber.t !== FiberTag.ForwardRef &&
+        fiber.t !== FiberTag.Memo && fiber.t !== FiberTag.Lazy)
+        fiber.bs = false;
     // Memo consumes pending state when it delegates to its inner renderer.
     if (fiber.t !== FiberTag.Memo)
         fiber.g = false;
