@@ -165,7 +165,7 @@ export interface SyntheticEvent extends Event {
     persist(): void;
     currentTarget: EventTarget & Element;
 }
-export function createHostNode(type: string, isSvg: boolean, owner: Document = document): Element {
+export function createHostNode(type: string, isSvg: boolean, owner: Document): Element {
     if (isSvg || type === 'svg') {
         return owner.createElementNS(SVG_NS, type);
     }

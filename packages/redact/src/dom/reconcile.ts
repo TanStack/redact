@@ -610,7 +610,7 @@ function renderText(fiber: Fiber): void {
     if (!fiber.n) {
         const hydrated = currentRoot?.h ? adoptTextDom(fiber, fiber.p!, text) : false;
         if (!hydrated) {
-            fiber.n = document.createTextNode(text);
+            fiber.n = (domParent.ownerDocument ?? domParent as Document).createTextNode(text);
         }
         updateFragmentHost(fiber, true);
     }
@@ -1004,7 +1004,7 @@ function renderHost(fiber: Fiber): void {
             });
         }
         else if (!hydrated) {
-            fiber.n = createHostNode(type, isSvg);
+            fiber.n = createHostNode(type, isSvg, domParent.ownerDocument ?? domParent as Document);
             applyHostProps(fiber.n as Element, props, undefined, isSvg, isInput, isTextarea, deferValue);
         }
         updateFragmentHost(fiber, true);
