@@ -4,8 +4,8 @@ import { devToolsMetadata } from '../core/devtools';
 import { formActions } from './form-actions';
 import { attributeName, attributeValue } from '../core/attributes';
 import { isString } from "../core/functions";
-// React ignores events that a commit's own DOM writes dispatch, such as the
-// blur Chrome fires on a focused element just before removing it.
+// Chrome fires blur on a focused element just before removing it. React
+// does not dispatch that event to the removed element's onBlur handler.
 export const mutating = [0];
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 const IDL_ATTRS = /^(value|checked|selected|disabled|multiple|muted|readonly)$/;
@@ -137,7 +137,7 @@ function setEventHandler(el: Element, name: string, next: any): void {
         return;
     if (!existing) {
         const entry = ((e: Event) => {
-            if (mutating[0])
+            if (mutating[0] && (name === 'onBlur' || name === 'onBlurCapture'))
                 return;
             if (events.length > 1) {
                 const value = (el as HTMLInputElement).value;

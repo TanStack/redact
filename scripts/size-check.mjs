@@ -152,18 +152,18 @@ const FOREIGN_OBJECT_SIZE_ALLOWANCE = {
 
 // Measured DOM commit event cost, [source, built].
 const COMMIT_EVENT_SIZE_ALLOWANCE = {
-  'redact/dom-client': [12, 0],
-  'client total': [23, 22],
-  'client total (default Vite)': [26, 16],
-  'redact/dom-client (activity=stub)': [10, 23],
-  'redact/dom-client (fragmentRefs=stub)': [34, 30],
-  'redact/dom-client (viewTransitions=stub)': [25, 18],
-  'redact/dom-client (portal=stub)': [24, 17],
-  'redact/dom-client (memo=stub)': [16, 12],
-  'redact/dom-client (forwardRef=stub)': [33, 31],
-  'redact/dom-client (lazy=stub)': [4, 0],
-  'redact/dom-client (nano)': [14, 24],
-  'redact/dom-client (context=stub)': [0, 17],
+  'redact/dom-client': [27, 14],
+  'client total': [37, 37],
+  'client total (default Vite)': [40, 31],
+  'redact/dom-client (activity=stub)': [25, 38],
+  'redact/dom-client (fragmentRefs=stub)': [49, 46],
+  'redact/dom-client (viewTransitions=stub)': [40, 34],
+  'redact/dom-client (portal=stub)': [40, 33],
+  'redact/dom-client (context=stub)': [13, 32],
+  'redact/dom-client (memo=stub)': [29, 26],
+  'redact/dom-client (forwardRef=stub)': [44, 46],
+  'redact/dom-client (lazy=stub)': [18, 15],
+  'redact/dom-client (nano)': [30, 40],
 }
 
 let failed = false

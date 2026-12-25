@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { createElement, useLayoutEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 
@@ -22,7 +22,7 @@ it('does not run a blur handler on a focused input that a click removes', async 
     if (!open) return <p>closed</p>
     return (
       <div>
-        <input onBlur={() => calls.push('blur')} />
+        <input onBlur={() => calls.push('blur')} onBlurCapture={() => calls.push('capture')} />
         <button onMouseDown={(event: { preventDefault(): void }) => event.preventDefault()} onClick={() => setOpen(false)}>Done</button>
       </div>
     )
@@ -33,6 +33,10 @@ it('does not run a blur handler on a focused input that a click removes', async 
   await settle()
   expect(container.innerHTML).toBe('<p>closed</p>')
   expect(calls).toEqual([])
+  const next = mount(<input onBlur={() => calls.push('later blur')} />).querySelector('input')!
+  next.focus()
+  next.blur()
+  expect(calls).toEqual(['later blur'])
 })
 
 it('does not run handlers on an element whose removal is being committed', async () => {
@@ -54,4 +58,20 @@ it('does not run handlers on an element whose removal is being committed', async
   await settle()
   expect(container.innerHTML).toBe('<p>closed</p>')
   expect(calls).toEqual([])
+})
+
+it('keeps custom events fired by a web component when it connects', () => {
+  const tag = 'redact-commit-event-test-element'
+  customElements.define(tag, class extends HTMLElement {
+    connectedCallback() {
+      this.dispatchEvent(new Event('ready'))
+      this.dispatchEvent(new Event('focusout'))
+    }
+  })
+  const calls: string[] = []
+  mount(createElement(tag, {
+    onready: () => calls.push('ready'),
+    onfocusout: () => calls.push('focusout'),
+  }))
+  expect(calls).toEqual(['ready', 'focusout'])
 })

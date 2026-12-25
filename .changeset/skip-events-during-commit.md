@@ -2,4 +2,4 @@
 '@tanstack/redact': patch
 ---
 
-Ignore DOM events that a commit's own DOM writes dispatch, as React does. Chrome fires `blur` on a focused element just before removing it, so a removed input's `onBlur` ran after the update that removed it.
+Match React by skipping blur handlers during DOM mutations. In Chrome, removing a focused input can otherwise run its `onBlur` handler during the same commit.
