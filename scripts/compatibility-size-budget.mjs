@@ -816,7 +816,45 @@ const commitEventRows = {
   'nano:client-total:react18': { min: 92, gzip: 39, brotli: 23 },
 }
 
+// Measured nested child list slot correctness fix, scoped to the exact comparison inputs.
+const nestedListSlotBase = '409eb44922b133954e949cbbb98ef34aaf029f88'
+const nestedListSlotFingerprint = 'fc2e59679a0b7b2801fd55acf5c87f717cbb3e0915bd5953d978d3e98196c4a3'
+const nestedListSlotInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/nested-list-slots.md',
+]
+const nestedListSlotRows = {
+  'full:dom/index:react19': { min: 90, gzip: 40, brotli: 18 },
+  'full:dom/index:react18': { min: 90, gzip: 42, brotli: 24 },
+  'full:dom/client:react19': { min: 90, gzip: 38, brotli: 3 },
+  'full:dom/client:react18': { min: 90, gzip: 40, brotli: 94 },
+  'full:client-total:react19': { min: 90, gzip: 42, brotli: 15 },
+  'full:client-total:react18': { min: 90, gzip: 41, brotli: 93 },
+  'default:dom/index:react19': { min: 90, gzip: 44, brotli: 20 },
+  'default:dom/index:react18': { min: 90, gzip: 44, brotli: 36 },
+  'default:dom/client:react19': { min: 90, gzip: 50 },
+  'default:dom/client:react18': { min: 90, gzip: 44, brotli: 38 },
+  'default:client-total:react19': { min: 90, gzip: 39 },
+  'default:client-total:react18': { min: 90, gzip: 36, brotli: 11 },
+  'nano:dom/index:react19': { min: 103, gzip: 42 },
+  'nano:dom/index:react18': { min: 103, gzip: 44 },
+  'nano:dom/client:react19': { min: 103, gzip: 44, brotli: 47 },
+  'nano:dom/client:react18': { min: 103, gzip: 44, brotli: 44 },
+  'nano:client-total:react19': { min: 103, gzip: 44, brotli: 4 },
+  'nano:client-total:react18': { min: 103, gzip: 42, brotli: 33 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === nestedListSlotBase &&
+      fingerprintInputs(nestedListSlotInputs, new URL('../', import.meta.url)) === nestedListSlotFingerprint) {
+    return nestedListSlotRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === commitEventBase &&
       fingerprintInputs(commitEventInputs, new URL('../', import.meta.url)) === commitEventFingerprint) {
     return commitEventRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
