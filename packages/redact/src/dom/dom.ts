@@ -42,7 +42,7 @@ export function setProp(el: Element, name: string, next: any, prev: any, isSvg: 
         }
         return;
     }
-    if (name === 'className' && !isSvg) {
+    if (name === 'className' && !isSvg && (next != null || el.localName.includes('-'))) {
         ;
         (el as HTMLElement).className = next == null ? '' : '' + next;
         return;
