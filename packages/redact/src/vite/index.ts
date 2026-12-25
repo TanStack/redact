@@ -1,5 +1,5 @@
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { dirname, resolve as resolvePath } from 'node:path'
+import { dirname, extname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { adaptReact18 } from './react18'
@@ -181,6 +181,7 @@ export function redact(options: RedactOptions = {}) {
   const resolvedMap: Record<string, string> = {}
   const client = !options.environments || options.environments.includes('client')
   const ssr = !options.environments || options.environments.includes('ssr')
+  const useNativeServerIds = client && !ssr && !skip.has('react-dom/client')
   const active = (environment: any, legacySsr?: boolean): boolean => environment?.name !== 'rsc' &&
     (environment?.name === 'ssr' || environment?.config?.consumer === 'server' || legacySsr ? ssr : client)
   let done = false
@@ -199,6 +200,12 @@ export function redact(options: RedactOptions = {}) {
     for (const [from, to] of entries) {
       const resolved = resolveSpecifier(to, fromDir, packageRoots, options.resolveFrom !== undefined)
       if (resolved) resolvedMap[from] = resolved
+    }
+    const domClient = resolvedMap['react-dom/client']
+    if (useNativeServerIds && domClient) {
+      const clientEntry = resolvePath(dirname(domClient), 'react-compatible-client' + extname(domClient))
+      resolvedMap['react-dom/client'] = clientEntry
+      if (resolvedMap['@tanstack/redact/dom-client']) resolvedMap['@tanstack/redact/dom-client'] = clientEntry
     }
     const selectedDir = resolvePackageDir('@tanstack/redact', fromDir, packageRoots, options.resolveFrom !== undefined)
     if (selectedDir) {
@@ -347,7 +354,7 @@ export function redact(options: RedactOptions = {}) {
       const path = id.split('?')[0]!.replaceAll('\\', '/')
       if (!path.startsWith(runtimeRoot)) return null
       const module = path.slice(runtimeRoot.length).replace(/\.[jt]s$/, '')
-      return adaptReact18(code, id, module, react18Version, (source) => this.parse(source))
+      return adaptReact18(code, id, module, react18Version, (source) => this.parse(source), useNativeServerIds)
     },
   }, {
     name: 'redact:optimize-deps-guard',

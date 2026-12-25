@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { expect, it } from 'vitest'
 import { resolve } from 'node:path'
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { execFileSync } from 'node:child_process'
-import { build } from 'vite'
+import { build, createServer } from 'vite'
 import type { Plugin } from 'vite'
 import { redact } from '@tanstack/redact/vite'
 
@@ -106,4 +106,99 @@ it('leaves the native SSR protocol untouched when adapting a React 18 browser', 
   const hook = findPlugin(plugins, 'redact:canonical-imports').resolveId.handler
   for (const name of ['client', 'ssr', 'rsc']) expect((await hook.call({ environment: { name } }, 'react')) !== null).toBe(name === selected)
   expect(await hook.call({}, 'react', undefined, { ssr: true }) !== null).toBe(selected === 'ssr')
+})
+
+it.each(['production', 'development'])('hydrates native server IDs with the client-only replacement in %s', async mode => {
+  const root = mkdtempSync(resolve(tmpdir(), 'redact-native-id-'))
+  try {
+    symlinkSync(resolve(import.meta.dirname, '../node_modules'), resolve(root, 'node_modules'), 'dir')
+    const entry = resolve(root, 'entry.js')
+    writeFileSync(entry, `
+      import { createElement, useId } from 'react'
+      import { hydrateRoot } from 'react-dom/client'
+      function Field() {
+        const id = useId()
+        globalThis.hydratedFieldId = id
+        return createElement('div', null,
+          createElement('label', { htmlFor: id }, 'Email'),
+          createElement('input', { id })
+        )
+      }
+      globalThis.startHydration = (container, options) => hydrateRoot(container, createElement(Field), options)
+    `)
+    const output = await build({
+      root, configFile: false, logLevel: 'silent',
+      plugins: redact({ environments: ['client'], resolveFrom: root, packageRoots: { '@tanstack/redact': resolve(import.meta.dirname, '../packages/redact') } }),
+      define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
+      build: { write: false, minify: true, lib: { entry, name: 'Fixture', formats: ['iife'] } },
+    })
+    const result = [output].flat().find(bundle => 'output' in bundle)
+    const chunk = result && 'output' in result ? result.output.find(item => item.type === 'chunk') : undefined
+    if (!chunk) throw new Error('Expected a browser bundle')
+    const require = createRequire(import.meta.url)
+    const nativeReact = createRequire(resolve(import.meta.dirname, '../package.json'))
+    const { createElement, useId } = nativeReact('react')
+    const { renderToString } = nativeReact('react-dom/server')
+    const { JSDOM } = require('jsdom')
+    function Field() {
+      const id = useId()
+      return createElement('div', null, createElement('label', { htmlFor: id }, 'Email'), createElement('input', { id }))
+    }
+    const identifierPrefix = 'fixture-'
+    const html = renderToString(createElement(Field), { identifierPrefix })
+    const dom = new JSDOM(`<main>${html}</main>`, { runScripts: 'outside-only' })
+    try {
+      const container = dom.window.document.querySelector('main')
+      const input = container.querySelector('input')
+      const id = input.id
+      const errors: unknown[] = []
+      dom.window.eval(chunk.code)
+      dom.window.startHydration(container, { identifierPrefix, onRecoverableError: (error: unknown) => errors.push(error) })
+      expect(errors).toEqual([])
+      expect(container.querySelector('input')).toBe(input)
+      expect(input.id).toBe(id)
+      expect(container.querySelector('label').htmlFor).toBe(id)
+      expect(dom.window.hydratedFieldId).toBe(id)
+    } finally { dom.window.close() }
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+it.each([
+  { environments: undefined, skip: undefined, clientEntry: 'client.js' },
+  { environments: ['client'] as const, skip: undefined, clientEntry: 'react-compatible-client.js' },
+  { environments: ['client'] as const, skip: ['react-dom/client'], clientEntry: null },
+  { environments: ['ssr'] as const, skip: undefined, clientEntry: null },
+  { environments: [] as const, skip: undefined, clientEntry: null },
+])('limits identifier compatibility to replaced browser imports ($environments, $skip)', async ({ environments, skip, clientEntry }) => {
+  const plugin = findPlugin(redact({
+    ...(environments ? { environments } : {}),
+    ...(skip ? { skip } : {}),
+    packageRoots: { '@tanstack/redact': resolve(import.meta.dirname, '../packages/redact') },
+  }), 'redact')
+  plugin.configResolved({ root: resolve(import.meta.dirname, '..') })
+  const hook = plugin.resolveId.handler
+  const client = { environment: { name: 'client' } }
+  const id = await hook.call(client, 'react-dom/client')
+  if (clientEntry) {
+    expect(id).toBe(resolve(import.meta.dirname, '../packages/redact/dist/dom', clientEntry))
+    expect(await hook.call(client, '@tanstack/redact/dom-client')).toBe(id)
+  } else expect(id).toBeNull()
+  expect(await hook.call({ environment: { name: 'rsc' } }, 'react-dom/client')).toBeNull()
+})
+
+it('serves the React-compatible client entry in Vite development', async () => {
+  const root = realpathSync(mkdtempSync(resolve(tmpdir(), 'redact-dev-native-id-')))
+  const packageRoot = resolve(import.meta.dirname, '../packages/redact')
+  try {
+    writeFileSync(resolve(root, 'entry.js'), "export { hydrateRoot } from 'react-dom/client'")
+    const server = await createServer({
+      root, configFile: false, logLevel: 'silent', server: { middlewareMode: true, hmr: false, fs: { allow: [root, packageRoot] } },
+      optimizeDeps: { noDiscovery: true },
+      plugins: redact({ environments: ['client'], packageRoots: { '@tanstack/redact': packageRoot } }),
+    })
+    try {
+      const transformed = await server.transformRequest('/entry.js')
+      expect(transformed?.code).toContain('/dist/dom/react-compatible-client.js')
+    } finally { await server.close() }
+  } finally { rmSync(root, { recursive: true, force: true }) }
 })

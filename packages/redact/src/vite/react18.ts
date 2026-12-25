@@ -12,8 +12,9 @@ const editsPerModule: Record<string, number> = {
   'server/walk': 1,
 }
 
-export function adaptReact18(code: string, id: string, module: string, version: string, parse: (code: string) => any) {
-  const expected = editsPerModule[module]
+export function adaptReact18(code: string, id: string, module: string, version: string, parse: (code: string) => any, useNativeServerIds = false) {
+  const adaptIdentifierFormat = useNativeServerIds && module === 'dom/react-ids'
+  const expected = adaptIdentifierFormat ? 6 : editsPerModule[module]
   if (!expected) return null
   const output = new MagicString(code)
   let edits = 0
@@ -21,6 +22,11 @@ export function adaptReact18(code: string, id: string, module: string, version: 
     if (!node || typeof node !== 'object') return
     let replacement: string | undefined
     if (node.type === 'Literal') {
+      if (adaptIdentifierFormat) {
+        if (node.value === '_') replacement = JSON.stringify(':')
+        if (node.value === 'R_') replacement = JSON.stringify('R')
+        if (node.value === 'r_') replacement = JSON.stringify('r')
+      }
       if (module === 'core/types' && node.value === 'react.transitional.element') replacement = JSON.stringify('react.element')
     }
     if ((module === 'react/index' || module === 'dom/index')
