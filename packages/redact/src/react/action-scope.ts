@@ -13,6 +13,7 @@ export interface ActionScope {
   h?: boolean
   f: boolean
   l: Set<() => void>
+  w?: (() => void) | undefined
 }
 
 export function trackAction(scope: ActionScope, promise: PromiseLike<unknown>, nested?: ActionScope): void {
@@ -27,7 +28,8 @@ export function trackAction(scope: ActionScope, promise: PromiseLike<unknown>, n
   })
 }
 export function finish(scope: ActionScope): void {
-  if (--scope.p !== 0) return
+  if (--scope.p === scope.v) scope.w?.()
+  if (scope.p !== 0) return
   for (const listener of scope.l) listener()
   scope.l.clear()
   scope.r()

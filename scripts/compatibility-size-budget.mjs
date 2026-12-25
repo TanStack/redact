@@ -816,6 +816,40 @@ const commitEventRows = {
   'nano:client-total:react18': { min: 92, gzip: 39, brotli: 23 },
 }
 
+// Measured async Action held-update correctness fix, scoped to the exact comparison inputs.
+const asyncActionHoldBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const asyncActionHoldFingerprint = '597d76a3290917ac7d7c75d082d297a0485c451516a598a6a3cd11b1389664cb'
+const asyncActionHoldInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/hold-async-action-updates.md',
+]
+const asyncActionHoldRows = {
+  'full:dom/index:react19': { min: 119, gzip: 49, brotli: 46 },
+  'full:dom/index:react18': { min: 119, gzip: 50, brotli: 30 },
+  'full:dom/client:react19': { min: 119, gzip: 38, brotli: 43 },
+  'full:dom/client:react18': { min: 119, gzip: 42, brotli: 37 },
+  'full:client-total:react19': { min: 119, gzip: 49 },
+  'full:client-total:react18': { min: 119, gzip: 48, brotli: 81 },
+  'default:dom/index:react19': { min: 119, gzip: 46, brotli: 19 },
+  'default:dom/index:react18': { min: 119, gzip: 46, brotli: 1 },
+  'default:dom/client:react19': { min: 119, gzip: 46, brotli: 37 },
+  'default:dom/client:react18': { min: 119, gzip: 51, brotli: 21 },
+  'default:client-total:react19': { min: 119, gzip: 48, brotli: 43 },
+  'default:client-total:react18': { min: 119, gzip: 50, brotli: 27 },
+  'nano:dom/index:react19': { min: 44, gzip: 10 },
+  'nano:dom/index:react18': { min: 44, gzip: 11 },
+  'nano:dom/client:react19': { min: 44, gzip: 13, brotli: 6 },
+  'nano:dom/client:react18': { min: 44, gzip: 13, brotli: 6 },
+  'nano:client-total:react19': { min: 44, gzip: 10, brotli: 19 },
+  'nano:client-total:react18': { min: 44, gzip: 12, brotli: 68 },
+}
+
 // Measured unnamed ViewTransition hydration ID correctness fix, scoped to the exact comparison inputs.
 const unnamedViewTransitionIdsBase = '409eb44922b133954e949cbbb98ef34aaf029f88'
 const unnamedViewTransitionIdsFingerprint = '0b3568d192da5f48e2d8deabc354a68b65a70c81749fa4ffb821892f8c125d15'
@@ -847,6 +881,10 @@ const unnamedViewTransitionIdsRows = {
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === asyncActionHoldBase &&
+      fingerprintInputs(asyncActionHoldInputs, new URL('../', import.meta.url)) === asyncActionHoldFingerprint) {
+    return asyncActionHoldRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

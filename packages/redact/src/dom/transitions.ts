@@ -42,6 +42,10 @@ export function t(root: FiberRoot, render: (root: FiberRoot, fibers: Fiber[], up
     const pending = root.tr;
     if (!pending?.size)
         return;
+    // Like React, an Action's updates wait until the Action itself finishes.
+    for (const scope of pending.s)
+        if (scope.p > scope.v!)
+            return void (scope.w = () => { for (const fiber of pending) scheduleUpdate(fiber); });
     const checkpoint = checkpointCommit(root.r);
     const fibers = [...pending];
     a = true;
