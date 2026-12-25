@@ -748,7 +748,45 @@ const nullishClassNameRows = {
   'nano:client-total:react18': { min: 38, gzip: 13, brotli: 17 },
 }
 
+// Measured foreignObject HTML namespace correctness fix, scoped to the exact comparison inputs.
+const foreignObjectBase = 'f3b2009b3f379f6fa0c07478d11ac6e2485bd0f5'
+const foreignObjectFingerprint = '20dbd3cbe6ef94cf05f5fdfce45de5616ea24c2da0bdb9ec9c34a57dfed7485f'
+const foreignObjectInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/html-in-svg-foreign-object.md',
+]
+const foreignObjectRows = {
+  'full:dom/index:react19': { min: 5, gzip: 10 },
+  'full:dom/index:react18': { min: 5, gzip: 10, brotli: 16 },
+  'full:dom/client:react19': { min: 5, gzip: 15, brotli: 68 },
+  'full:dom/client:react18': { min: 5, gzip: 15, brotli: 19 },
+  'full:client-total:react19': { min: 5, gzip: 14, brotli: 18 },
+  'full:client-total:react18': { min: 5, gzip: 6 },
+  'default:dom/index:react19': { min: 5, gzip: 6, brotli: 23 },
+  'default:dom/index:react18': { min: 5, gzip: 7, brotli: 12 },
+  'default:dom/client:react19': { min: 5, gzip: 13, brotli: 10 },
+  'default:dom/client:react18': { min: 5, gzip: 13, brotli: 22 },
+  'default:client-total:react19': { min: 5, gzip: 14, brotli: 67 },
+  'default:client-total:react18': { min: 5, gzip: 5, brotli: 74 },
+  'nano:dom/index:react19': { min: 5, gzip: 4, brotli: 2 },
+  'nano:dom/index:react18': { min: 5, gzip: 4 },
+  'nano:dom/client:react19': { min: 5, gzip: 2, brotli: 8 },
+  'nano:dom/client:react18': { min: 5, gzip: 2, brotli: 11 },
+  'nano:client-total:react19': { min: 5, gzip: 11, brotli: 28 },
+  'nano:client-total:react18': { min: 5, gzip: 11, brotli: 22 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === foreignObjectBase &&
+      fingerprintInputs(foreignObjectInputs, new URL('../', import.meta.url)) === foreignObjectFingerprint) {
+    return foreignObjectRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === nullishClassNameBase &&
       fingerprintInputs(nullishClassNameInputs, new URL('../', import.meta.url)) === nullishClassNameFingerprint) {
     return nullishClassNameRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

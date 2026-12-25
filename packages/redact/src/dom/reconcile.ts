@@ -19,7 +19,7 @@ import { a as transitionRender, p as hasTransition, t as flushTransitions, c as 
 import { commitFragmentRef, placeFragmentCommits, updateFragmentHost, refreshFragmentInstances } from './features/fragment-refs';
 import { isObject } from '../core/functions';
 import { FiberTag, createFiber, REACT_ELEMENT_TYPE, REACT_LEGACY_ELEMENT_TYPE, REACT_FRAGMENT_TYPE, type Fiber, type FiberRoot, type ReactElement, type ReactNode, type Effect, type Hook, } from '../core';
-import { createHostNode, setProp } from './dom';
+import { createHostNode, setProp, SVG_NS } from './dom';
 import { isRefreshing, rememberRefreshRender, scheduleRefreshRoot, commitRefreshRoot, failRefreshRoot, failRefreshBoundary, resolveRefreshType, sameRefreshFamily, needsRefreshRemount } from './refresh';
 import { supportsHydration, forkId, assignReactIds, deferHydration, queueHydrationEnd, finishHydration, adoptHostDom, adoptTextDom, setHydrationCursor, getHydrationCursor, clearHydrationCursor, findHostParent as findHydrationHost, abortHydration, recoverHydration, isHydrationBailout, resumeHydration, } from './features/hydration';
 import { rememberRetainedEffect, setRetainedFlag, disconnectClass } from './retained-effects';
@@ -961,7 +961,7 @@ function renderHost(fiber: Fiber): void {
     const props = fiber.v ?? {};
     const prev = fiber.m;
     const type = fiber.type as string;
-    const isSvg = type === 'svg' || (domParent as Element).namespaceURI === 'http://www.w3.org/2000/svg';
+    const isSvg = type === 'svg' || ((domParent as Element).namespaceURI === SVG_NS && (domParent as Element).localName !== 'foreignObject');
     const singleton = !isSvg && documentSingleton(fiber);
     const isResource = fiber.t === FiberTag.Resource;
     const canAcquire = !isSvg && (isResource || !fiber.m) && resourceKind(type, props);
