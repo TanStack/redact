@@ -185,7 +185,7 @@ export function redact(options: RedactOptions = {}) {
   const active = (environment: any, legacySsr?: boolean): boolean => environment?.name !== 'rsc' &&
     (environment?.name === 'ssr' || environment?.config?.consumer === 'server' || legacySsr ? ssr : client)
   let done = false
-  let react18Version: string | undefined
+  let reactVersion: string | undefined
   let runtimeRoot: string | undefined
   const featurePackageDir = options.packageRoots?.['@tanstack/redact'] ?? resolvePath(pluginDir, '../..')
   let featurePackageRoot = resolvePath(featurePackageDir)
@@ -267,7 +267,9 @@ export function redact(options: RedactOptions = {}) {
       const reactDir = findPackageDir('react', options.resolveFrom ?? config.root)
       if (reactDir) {
         const installedVersion = JSON.parse(readFileSync(resolvePath(reactDir, 'package.json'), 'utf8')).version
-        if (/^18\./.test(installedVersion)) react18Version = installedVersion
+        if (/^18\./.test(installedVersion) || (useNativeServerIds && /^19\.[01]\./.test(installedVersion))) {
+          reactVersion = installedVersion
+        }
       }
       if (resolvedMap.react) {
         runtimeRoot = resolvePath(dirname(resolvedMap.react), '..').replaceAll('\\', '/') + '/'
@@ -347,14 +349,14 @@ export function redact(options: RedactOptions = {}) {
     },
   }, {
     name: 'redact:react18',
-    applyToEnvironment: (environment: any) => !!react18Version && !!runtimeRoot && active(environment),
+    applyToEnvironment: (environment: any) => !!reactVersion && !!runtimeRoot && active(environment),
     enforce: 'post' as const,
     transform(this: any, code: string, id: string, opts?: any) {
-      if (!react18Version || !runtimeRoot || !active(this?.environment, opts?.ssr)) return null
+      if (!reactVersion || !runtimeRoot || !active(this?.environment, opts?.ssr)) return null
       const path = id.split('?')[0]!.replaceAll('\\', '/')
       if (!path.startsWith(runtimeRoot)) return null
       const module = path.slice(runtimeRoot.length).replace(/\.[jt]s$/, '')
-      return adaptReact18(code, id, module, react18Version, (source) => this.parse(source), useNativeServerIds)
+      return adaptReact18(code, id, module, reactVersion, (source) => this.parse(source), useNativeServerIds)
     },
   }, {
     name: 'redact:optimize-deps-guard',

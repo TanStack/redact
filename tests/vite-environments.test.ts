@@ -108,9 +108,19 @@ it('leaves the native SSR protocol untouched when adapting a React 18 browser', 
   expect(await hook.call({}, 'react', undefined, { ssr: true }) !== null).toBe(selected === 'ssr')
 })
 
-it.each(['production', 'development'])('hydrates native server IDs with the client-only replacement in %s', async mode => {
+it.each([
+  { mode: 'production', reactVersion: '19.0.0', serverId: ':fixture-R0:' },
+  { mode: 'production', reactVersion: '19.1.0', serverId: '«fixture-R0»' },
+  { mode: 'production', reactVersion: undefined, serverId: undefined },
+  { mode: 'development', reactVersion: undefined, serverId: undefined },
+])('hydrates native server IDs with the client-only replacement in $mode (React $reactVersion)', async ({ mode, reactVersion, serverId }) => {
   const root = mkdtempSync(resolve(tmpdir(), 'redact-native-id-'))
   try {
+    const resolutionRoot = resolve(root, 'react-version')
+    if (reactVersion) {
+      mkdirSync(resolve(resolutionRoot, 'node_modules/react'), { recursive: true })
+      writeFileSync(resolve(resolutionRoot, 'node_modules/react/package.json'), JSON.stringify({ version: reactVersion }))
+    }
     symlinkSync(resolve(import.meta.dirname, '../node_modules'), resolve(root, 'node_modules'), 'dir')
     const entry = resolve(root, 'entry.js')
     writeFileSync(entry, `
@@ -128,7 +138,7 @@ it.each(['production', 'development'])('hydrates native server IDs with the clie
     `)
     const output = await build({
       root, configFile: false, logLevel: 'silent',
-      plugins: redact({ environments: ['client'], resolveFrom: root, packageRoots: { '@tanstack/redact': resolve(import.meta.dirname, '../packages/redact') } }),
+      plugins: redact({ environments: ['client'], resolveFrom: reactVersion ? resolutionRoot : root, packageRoots: { '@tanstack/redact': resolve(import.meta.dirname, '../packages/redact') } }),
       define: { 'process.env.NODE_ENV': JSON.stringify(mode) },
       build: { write: false, minify: true, lib: { entry, name: 'Fixture', formats: ['iife'] } },
     })
@@ -145,7 +155,10 @@ it.each(['production', 'development'])('hydrates native server IDs with the clie
       return createElement('div', null, createElement('label', { htmlFor: id }, 'Email'), createElement('input', { id }))
     }
     const identifierPrefix = 'fixture-'
-    const html = renderToString(createElement(Field), { identifierPrefix })
+    // Keep the older released server outputs as fixtures without adding runtime dependencies.
+    const html = serverId
+      ? `<div><label for="${serverId}">Email</label><input id="${serverId}"/></div>`
+      : renderToString(createElement(Field), { identifierPrefix })
     const dom = new JSDOM(`<main>${html}</main>`, { runScripts: 'outside-only' })
     try {
       const container = dom.window.document.querySelector('main')

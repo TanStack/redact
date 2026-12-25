@@ -67,17 +67,7 @@ Select the browser environment when the server should keep React:
 redact({ environments: ['client'] })
 ```
 
-When hydrating HTML from native React, select its ID strategy in the client entry so `useId()` matches the server:
-
-```tsx
-import { hydrateRoot } from '@tanstack/redact/dom-client'
-
-hydrateRoot(document, <App />, { identifierStrategy: 'react' })
-```
-
-When the native server sets `identifierPrefix`, pass the same prefix to `hydrateRoot`. A matching prefix does not replace the `identifierStrategy: 'react'` option.
-
-Redact's `RootOptions` type from `@tanstack/redact/dom-client` includes `identifierStrategy`. With the default environment selection, both client and server use Redact and this option is unnecessary.
+With `environments: ['client']`, Redact matches the installed React version's `useId()` format when hydrating native React HTML. If the server sets `identifierPrefix`, pass the same prefix to `hydrateRoot`.
 
 With `environments: ['ssr']`, Redact renders on the server while the browser keeps native React. Redact's server `useId()` values do not match native React's hydration IDs. Use this mode for server output that native React will not hydrate. `identifierStrategy` configures Redact's `hydrateRoot`, it cannot change native React hydration or Redact's server IDs.
 
