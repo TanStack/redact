@@ -714,7 +714,45 @@ const lazyMemoRows = {
   'nano:client-total:react18': { min: 17, gzip: 5 },
 }
 
+// Measured nullish className correctness fix, scoped to the exact comparison inputs.
+const nullishClassNameBase = '48ed8d8f8488dc717c4b6c06781644577f1b66f2'
+const nullishClassNameFingerprint = '329c59590909c90273e66ee445d0b8d78697ffc2af2e4dc4494ad7234e24d5ab'
+const nullishClassNameInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/nullish-classname-attribute.md',
+]
+const nullishClassNameRows = {
+  'full:dom/index:react19': { min: 38, gzip: 13, brotli: 13 },
+  'full:dom/index:react18': { min: 38, gzip: 13 },
+  'full:dom/client:react19': { min: 38, gzip: 17, brotli: 15 },
+  'full:dom/client:react18': { min: 38, gzip: 15, brotli: 69 },
+  'full:client-total:react19': { min: 38, gzip: 13, brotli: 37 },
+  'full:client-total:react18': { min: 38, gzip: 14, brotli: 44 },
+  'default:dom/index:react19': { min: 38, gzip: 13, brotli: 14 },
+  'default:dom/index:react18': { min: 38, gzip: 12, brotli: 25 },
+  'default:dom/client:react19': { min: 38, gzip: 15 },
+  'default:dom/client:react18': { min: 38, gzip: 14, brotli: 8 },
+  'default:client-total:react19': { min: 38, gzip: 14, brotli: 7 },
+  'default:client-total:react18': { min: 38, gzip: 13 },
+  'nano:dom/index:react19': { min: 38, gzip: 12, brotli: 4 },
+  'nano:dom/index:react18': { min: 38, gzip: 12, brotli: 52 },
+  'nano:dom/client:react19': { min: 38, gzip: 12, brotli: 23 },
+  'nano:dom/client:react18': { min: 38, gzip: 12, brotli: 20 },
+  'nano:client-total:react19': { min: 38, gzip: 12 },
+  'nano:client-total:react18': { min: 38, gzip: 13, brotli: 17 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === nullishClassNameBase &&
+      fingerprintInputs(nullishClassNameInputs, new URL('../', import.meta.url)) === nullishClassNameFingerprint) {
+    return nullishClassNameRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === lazyMemoBase &&
       fingerprintInputs(lazyMemoInputs, new URL('../', import.meta.url)) === lazyMemoFingerprint) {
     return lazyMemoRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

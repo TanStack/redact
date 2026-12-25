@@ -10,7 +10,10 @@ it('preserves string values for class and for aliases, including SVG', () => {
       setProp(el, name, true, false, svg)
       expect(el.getAttribute(attribute)).toBe('true')
       setProp(el, name, null, true, svg)
-      expect(el.getAttribute(attribute)).toBe(name === 'className' && !svg ? '' : null)
+      expect(el.getAttribute(attribute)).toBe(null)
+      setProp(el, name, 'x', null, svg)
+      setProp(el, name, undefined, 'x', svg)
+      expect(el.getAttribute(attribute)).toBe(null)
     }
   }
 })
@@ -63,4 +66,11 @@ it('leaves autoFocus to the host mount commit rather than a browser attribute', 
  const el = document.createElement('input')
  setProp(el, 'autoFocus', true, undefined, false)
  expect(el.hasAttribute('autofocus')).toBe(false)
+})
+
+it('keeps the existing className assignment for custom elements', () => {
+  const el = document.createElement('custom-class-example')
+  setProp(el, 'className', 'shown', undefined, false)
+  setProp(el, 'className', undefined, 'shown', false)
+  expect(el.getAttribute('class')).toBe('')
 })
