@@ -680,6 +680,34 @@ const emptyStyleSsrRows = {
   'nano:client-total:react18': { min: 19, gzip: 5, brotli: 13 },
 }
 
+// Measured meta media hydration key fix, scoped to the exact comparison inputs.
+const metaMediaBase = '48ed8d8f8488dc717c4b6c06781644577f1b66f2'
+const metaMediaFingerprint = 'e4354f0c4c0c6cf8f1f6c6b976e5c8e824931f6d16e5515b81fa2ecd3f902dca'
+const metaMediaInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/meta-media-hydration-key.md',
+]
+const metaMediaRows = {
+  'full:dom/index:react19': { min: 8, gzip: 1 },
+  'full:dom/index:react18': { min: 8, gzip: 1 },
+  'full:dom/client:react19': { min: 8, brotli: 34 },
+  'full:dom/client:react18': { min: 8, brotli: 73 },
+  'full:client-total:react19': { min: 8 },
+  'full:client-total:react18': { min: 8, gzip: 1, brotli: 5 },
+  'default:dom/index:react19': { min: 8, gzip: 1, brotli: 40 },
+  'default:dom/index:react18': { min: 8, brotli: 3 },
+  'default:dom/client:react19': { min: 8, gzip: 1 },
+  'default:dom/client:react18': { min: 8, gzip: 1, brotli: 1 },
+  'default:client-total:react19': { min: 8, gzip: 2, brotli: 39 },
+  'default:client-total:react18': { min: 8, gzip: 1, brotli: 51 },
+}
+
 // Measured lazy memo correctness fix, scoped to the exact comparison inputs.
 const lazyMemoBase = 'ba9fc52c5a89fbf8dd0797a365f36ce790ac3bed'
 const lazyMemoFingerprint = 'e56cc8736214c903c5a1dc08ef16099e1b95e725c46dff72d9357d4935c24f15'
@@ -715,6 +743,10 @@ const lazyMemoRows = {
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === metaMediaBase &&
+      fingerprintInputs(metaMediaInputs, new URL('../', import.meta.url)) === metaMediaFingerprint) {
+    return metaMediaRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === lazyMemoBase &&
       fingerprintInputs(lazyMemoInputs, new URL('../', import.meta.url)) === lazyMemoFingerprint) {
     return lazyMemoRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
