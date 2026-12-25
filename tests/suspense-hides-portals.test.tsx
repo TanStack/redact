@@ -128,3 +128,57 @@ describe('Suspense hides portal content while showing a fallback', () => {
     })
   }
 })
+
+it.each(['before', 'after'] as const)(
+  'restores portal display when an ancestor Activity reveals %s Suspense resolves',
+  async (timing) => {
+    const container = document.body.appendChild(document.createElement('div'))
+    const target = document.body.appendChild(document.createElement('section'))
+    const root = createRoot(container)
+    let resolve!: () => void
+    const promise = new Promise<void>(r => (resolve = r))
+    let suspended = false
+    function Child({ attempt }: { attempt: number }) {
+      if (suspended && attempt) throw promise
+      return <span>ready</span>
+    }
+    async function render(mode: 'hidden' | 'visible', attempt = 0) {
+      await act(async () => root.render(
+        <React.Activity mode={mode}>
+          <React.Suspense fallback={<i>fallback</i>}>
+            <Child attempt={attempt} />
+            {createPortal(<b style={{ display: 'inline' }}>portal</b>, target)}
+          </React.Suspense>
+        </React.Activity>,
+      ))
+    }
+    try {
+      await render('visible')
+      const bold = target.querySelector('b')!
+      expect(bold.style.display).toBe('inline')
+      await render('hidden')
+      expect(bold.style.display).toBe('none')
+      suspended = true
+      await render('hidden', 1)
+      expect(bold.style.display).toBe('none')
+      if (timing === 'before') {
+        await render('visible', 1)
+        expect(container.querySelector('i')?.textContent).toBe('fallback')
+        expect(bold.style.display).toBe('none')
+      }
+      suspended = false
+      await act(async () => resolve())
+      if (timing === 'after') {
+        expect(bold.style.display).toBe('none')
+        await render('visible', 1)
+      }
+      expect(container.querySelector('i')).toBe(null)
+      expect(target.querySelector('b')).toBe(bold)
+      expect(bold.style.display).toBe('inline')
+    } finally {
+      await act(async () => root.unmount())
+      container.remove()
+      target.remove()
+    }
+  },
+)
