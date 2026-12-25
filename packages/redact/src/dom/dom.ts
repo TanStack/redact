@@ -4,7 +4,7 @@ import { devToolsMetadata } from '../core/devtools';
 import { formActions } from './form-actions';
 import { attributeName, attributeValue } from '../core/attributes';
 import { isString } from "../core/functions";
-const SVG_NS = 'http://www.w3.org/2000/svg';
+export const SVG_NS = 'http://www.w3.org/2000/svg';
 const IDL_ATTRS = /^(value|checked|selected|disabled|multiple|muted|readonly)$/;
 export const isSvgElement = (el: Element): boolean => (el.namespaceURI === SVG_NS);
 export function setProp(el: Element, name: string, next: any, prev: any, isSvg: boolean): void {
