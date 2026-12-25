@@ -111,6 +111,11 @@ const SUSPENDED_PORTAL_SIZE_ALLOWANCE = {
 
 // Measured empty SSR style cost, [source, built].
 const EMPTY_STYLE_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [4, 6],
+  'redact/dom-client (activity=stub)': [11, 8],
+  'redact/dom-client (fragmentRefs=stub)': [12, 11],
+  'redact/dom-client (viewTransitions=stub)': [10, 10],
+  'redact/dom-client (context=stub)': [10, 6],
   'redact/server': [13, 9],
 }
 

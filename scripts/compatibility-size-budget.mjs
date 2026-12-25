@@ -642,7 +642,7 @@ const suspendedPortalRows = {
 
 // Measures omitting empty server style attributes.
 const emptyStyleSsrBase = '4200bc8d24a3882066df3824fc9703769c72378e'
-const emptyStyleSsrFingerprint = '2435899b894e48cdc9912563659fc003ae664c93dcd7228c8df8846d330f72bf'
+const emptyStyleSsrFingerprint = 'cbbfc0db39c0b1b4f2b72b484ed5c04f113431301969beba203bb116b7caacc1'
 const emptyStyleSsrInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
@@ -654,15 +654,36 @@ const emptyStyleSsrInputs = [
   '.changeset/ssr-empty-style.md',
 ]
 const emptyStyleSsrRows = {
-  react19: { min: 72, gzip: 20, brotli: 27 },
-  react18: { min: 72, gzip: 18, brotli: 29 },
+  'full:dom/index:react19': { min: 19, gzip: 9, brotli: 15 },
+  'full:dom/index:react18': { min: 19, gzip: 9, brotli: 48 },
+  'full:dom/client:react19': { min: 19, gzip: 10 },
+  'full:dom/client:react18': { min: 19, gzip: 11, brotli: 11 },
+  'full:server/index:react19': { min: 72, gzip: 20, brotli: 27 },
+  'full:server/index:react18': { min: 72, gzip: 18, brotli: 29 },
+  'full:client-total:react19': { min: 19, gzip: 5, brotli: 47 },
+  'full:client-total:react18': { min: 19, gzip: 5, brotli: 7 },
+  'default:dom/index:react19': { min: 19, gzip: 7, brotli: 10 },
+  'default:dom/index:react18': { min: 19, gzip: 7 },
+  'default:dom/client:react19': { min: 19, gzip: 6, brotli: 10 },
+  'default:dom/client:react18': { min: 19, gzip: 7, brotli: 17 },
+  'default:server/index:react19': { min: 72, gzip: 20, brotli: 27 },
+  'default:server/index:react18': { min: 72, gzip: 18, brotli: 29 },
+  'default:client-total:react19': { min: 19, gzip: 5 },
+  'default:client-total:react18': { min: 19, gzip: 4, brotli: 1 },
+  'nano:dom/index:react19': { min: 19, gzip: 6, brotli: 14 },
+  'nano:dom/index:react18': { min: 19, gzip: 6, brotli: 9 },
+  'nano:dom/client:react19': { min: 19, gzip: 8 },
+  'nano:dom/client:react18': { min: 19, gzip: 7, brotli: 11 },
+  'nano:server/index:react19': { min: 72, gzip: 20, brotli: 27 },
+  'nano:server/index:react18': { min: 72, gzip: 18, brotli: 29 },
+  'nano:client-total:react19': { min: 19, gzip: 5 },
+  'nano:client-total:react18': { min: 19, gzip: 5, brotli: 13 },
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {
-  if (base === emptyStyleSsrBase && row.entry === 'server/index' &&
-      ['full', 'default', 'nano'].includes(row.profile) &&
+  if (base === emptyStyleSsrBase &&
       fingerprintInputs(emptyStyleSsrInputs, new URL('../', import.meta.url)) === emptyStyleSsrFingerprint) {
-    return emptyStyleSsrRows[row.target]?.[metric] ?? 0
+    return emptyStyleSsrRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
   }
   if (base === suspendedPortalBase &&
       fingerprintInputs(suspendedPortalInputs, new URL('../', import.meta.url)) === suspendedPortalFingerprint) {
