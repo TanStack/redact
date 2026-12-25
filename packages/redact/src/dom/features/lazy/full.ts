@@ -11,6 +11,7 @@ function renderLazy(fiber: Fiber): void {
             resolved = resolveRefreshType(resolved);
     }
     catch (thenable: any) {
+        fiber.g = false;
         if (isThenable(thenable)) {
             if (deferHydration(fiber, thenable))
                 return;
