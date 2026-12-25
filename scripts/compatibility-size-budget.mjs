@@ -816,7 +816,41 @@ const commitEventRows = {
   'nano:client-total:react18': { min: 92, gzip: 39, brotli: 23 },
 }
 
+// Measured unnamed ViewTransition hydration ID correctness fix, scoped to the exact comparison inputs.
+const unnamedViewTransitionIdsBase = '409eb44922b133954e949cbbb98ef34aaf029f88'
+const unnamedViewTransitionIdsFingerprint = '0b3568d192da5f48e2d8deabc354a68b65a70c81749fa4ffb821892f8c125d15'
+const unnamedViewTransitionIdsInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/keep-unnamed-view-transition-ids.md',
+]
+const unnamedViewTransitionIdsRows = {
+  'full:dom/index:react19': { min: 71, gzip: 29, brotli: 29 },
+  'full:dom/index:react18': { min: 71, gzip: 29, brotli: 14 },
+  'full:dom/client:react19': { min: 77, gzip: 17, brotli: 18 },
+  'full:dom/client:react18': { min: 77, gzip: 19, brotli: 28 },
+  'full:client-total:react19': { min: 71, gzip: 25, brotli: 48 },
+  'full:client-total:react18': { min: 71, gzip: 28, brotli: 14 },
+  'default:dom/index:react19': { min: 71, gzip: 38, brotli: 78 },
+  'default:dom/index:react18': { min: 71, gzip: 37, brotli: 70 },
+  'default:dom/client:react19': { min: 77, gzip: 34 },
+  'default:dom/client:react18': { min: 77, gzip: 29, brotli: 42 },
+  'default:client-total:react19': { min: 71, gzip: 22 },
+  'default:client-total:react18': { min: 71, gzip: 25, brotli: 18 },
+  'nano:dom/client:react19': { min: 6, gzip: 2, brotli: 1 },
+  'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === unnamedViewTransitionIdsBase &&
+      fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
+    return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === commitEventBase &&
       fingerprintInputs(commitEventInputs, new URL('../', import.meta.url)) === commitEventFingerprint) {
     return commitEventRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
