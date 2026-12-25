@@ -1,5 +1,31 @@
 # @tanstack/redact
 
+## 0.5.2
+
+### Patch Changes
+
+- Use React-compatible identifiers when the Vite plugin replaces only the browser runtime and hydrates native React server HTML. ([#218](https://github.com/TanStack/redact/pull/218))
+
+- Create DOM nodes in the document that owns their parent, including when an update runs after a test removed the global document. ([#216](https://github.com/TanStack/redact/pull/216))
+
+- Stop useDeferredValue from re-rendering forever when it receives an object created during render. ([#214](https://github.com/TanStack/redact/pull/214))
+
+- Stop useSyncExternalStore from re-rendering forever when a store notifies and then returns to its committed snapshot. ([#212](https://github.com/TanStack/redact/pull/212))
+
+- Hide portal elements while their Suspense boundary shows its fallback, and restore them when the content is ready. ([#219](https://github.com/TanStack/redact/pull/219))
+
+- Render HTML children inside SVG foreignObject in the HTML namespace, including direct roots and portals, while keeping nested SVG elements in SVG. ([#224](https://github.com/TanStack/redact/pull/224))
+
+- Update a lazy memoized component when it and an ancestor subscribe to the same external store. ([#221](https://github.com/TanStack/redact/pull/221))
+
+- On standard HTML elements, remove the `class` attribute when `className` is null or undefined instead of writing an empty `class=""`, so `[class]` selectors match the same elements as in React. ([#223](https://github.com/TanStack/redact/pull/223))
+
+- Keep server DOM and pre-hydration input when ordinary attributes differ during hydration. Warn in development while preserving the server attribute values, matching React DOM. ([#217](https://github.com/TanStack/redact/pull/217))
+
+- Match React by skipping blur handlers during DOM mutations. In Chrome, removing a focused input can otherwise run its `onBlur` handler during the same commit. ([#225](https://github.com/TanStack/redact/pull/225))
+
+- Omit the server-rendered `style` attribute when no style property renders, and skip boolean and empty-string style values, as React does. On the client, boolean style values now clear the property instead of writing `true`. ([#220](https://github.com/TanStack/redact/pull/220))
+
 ## 0.5.1
 
 ### Patch Changes
