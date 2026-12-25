@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import * as React from 'react'
-import { hydrateRoot } from 'react-dom/client'
+import { hydrateRoot, type Root } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 
 it('retains server nodes, ids and pre-hydration input on an attribute-only mismatch', () => {
@@ -55,6 +55,26 @@ it('applies the client input name during hydration, like React', () => {
     expect(second.name).toBe('client')
   } finally {
     root.unmount()
+    container.remove()
+    warning.mockRestore()
+  }
+})
+
+it.each([true, false, () => {}])('keeps the server input name when the client name is %s', async name => {
+  const container = document.createElement('div')
+  container.innerHTML = '<input name="server">'
+  document.body.append(container)
+  const input = container.querySelector('input')!
+  const warning = vi.spyOn(console, 'error').mockImplementation(() => {})
+  let root: Root | undefined
+  try {
+    await React.act(async () => {
+      root = hydrateRoot(container, <input name={name} />)
+    })
+    expect(container.querySelector('input')).toBe(input)
+    expect(input.name).toBe('server')
+  } finally {
+    root?.unmount()
     container.remove()
     warning.mockRestore()
   }

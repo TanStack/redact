@@ -88,9 +88,9 @@ const DEFERRED_OBJECT_SIZE_ALLOWANCE = {
 
 // Measured hydration attribute retention cost, [source, built].
 const HYDRATION_ATTRIBUTE_SIZE_ALLOWANCE = {
-  'client total (default Vite)': [33, 27],
-  'redact/dom-client (activity=stub)': [36, 31],
-  'redact/dom-client (viewTransitions=stub)': [32, 30],
+  'client total (default Vite)': [36, 46],
+  'redact/dom-client (activity=stub)': [42, 43],
+  'redact/dom-client (viewTransitions=stub)': [39, 48],
 }
 
 // Measured owner document node creation cost, [source, built].

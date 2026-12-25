@@ -422,7 +422,9 @@ function queueHydrationFormState(el: Element, props: any, tag: string): void {
             input.checked = input.checked;
             input.defaultChecked = !!(props.checked ?? props.defaultChecked);
             // Like React, set the client name last so it applies to the right radio group.
-            if (props.name != null) setProp(input, 'name', props.name, undefined, false);
+            const { name } = props;
+            if (name != null && typeof name !== 'function' && typeof name !== 'symbol' && typeof name !== 'boolean')
+                input.name = name;
         }
         else {
             syncTextareaValue(el as HTMLTextAreaElement, props, true);
@@ -442,9 +444,13 @@ export function advanceCursorPast(parent: Fiber, node: Node): void {
         return;
     cursor.n = node.nextSibling;
 }
-const isHydrationFormProp = (tag: string, key: string): boolean => (((/^(input|textarea|select)$/.test(tag) && (key === 'value' || key === 'defaultValue')) ||
-    (tag === 'input' && (key === 'checked' || key === 'defaultChecked')) ||
-    (tag === 'option' && key === 'selected')));
+const isHydrationFormProp = (tag: string, key: string): boolean => {
+    if (tag === 'input')
+        return key === 'value' || key === 'defaultValue' || key === 'checked' || key === 'defaultChecked' || (process.env.NODE_ENV === 'production' && key === 'name');
+    if (tag === 'textarea' || tag === 'select')
+        return key === 'value' || key === 'defaultValue';
+    return tag === 'option' && key === 'selected';
+};
 function hydrationStylesMatch(actual: CSSStyleDeclaration, expected: CSSStyleDeclaration): boolean {
     for (let index = 0; index < expected.length; index++) {
         const property = expected.item(index);
