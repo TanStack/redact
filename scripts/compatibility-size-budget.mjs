@@ -618,7 +618,7 @@ const hydrationAttributeRows = {
 
 // Measures hiding portal elements when their Suspense boundary suspends again.
 const suspendedPortalBase = 'cdd5d22b7ec541846a8d13d899d863e10cb49647'
-const suspendedPortalFingerprint = 'FINGERPRINT'
+const suspendedPortalFingerprint = '0e997624c69b7fd563af4ff56ac5d2264b37a82ae3374968e21fad9fd9b1ad02'
 const suspendedPortalInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
