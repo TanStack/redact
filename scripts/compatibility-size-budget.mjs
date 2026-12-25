@@ -589,8 +589,8 @@ const ownerDocumentRows = {
 }
 
 // Measured under the 2026-12-24 small bug-fix rule for #196 on this base.
-const hydrationAttributeBase = '1edc2d73f8bab5187cba6edbfa5c45c5f4208834'
-const hydrationAttributeFingerprint = '094aefc7b5245153f037f8385b6065a9b203bf5765473dae0a7808bf24e66e63'
+const hydrationAttributeBase = '729d62ffd8746490f42057e239fa958cd5749b1b'
+const hydrationAttributeFingerprint = 'bd2336853e38ab615ea3d73adcfe2f93c6efcc4efb6dc8fdad6505848cbd0398'
 const hydrationAttributeInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
@@ -602,18 +602,18 @@ const hydrationAttributeInputs = [
   '.changeset/retain-hydration-attributes.md',
 ]
 const hydrationAttributeRows = {
-  'full:dom/index:react19': { min: 204, gzip: 42, brotli: 41 },
-  'full:dom/index:react18': { min: 204, gzip: 41, brotli: 58 },
-  'full:dom/client:react19': { min: 204, gzip: 39, brotli: 39 },
-  'full:dom/client:react18': { min: 204, gzip: 39, brotli: 36 },
+  'full:dom/index:react19': { min: 204, gzip: 42, brotli: 45 },
+  'full:dom/index:react18': { min: 204, gzip: 44, brotli: 21 },
+  'full:dom/client:react19': { min: 204, gzip: 40, brotli: 47 },
+  'full:dom/client:react18': { min: 204, gzip: 39, brotli: 39 },
   'full:client-total:react19': { min: 204, gzip: 47 },
-  'full:client-total:react18': { min: 204, gzip: 48, brotli: 47 },
-  'default:dom/index:react19': { min: 204, gzip: 38, brotli: 42 },
-  'default:dom/index:react18': { min: 204, gzip: 38, brotli: 29 },
-  'default:dom/client:react19': { min: 204, gzip: 43, brotli: 37 },
-  'default:dom/client:react18': { min: 204, gzip: 43, brotli: 36 },
-  'default:client-total:react19': { min: 204, gzip: 54 },
-  'default:client-total:react18': { min: 204, gzip: 53, brotli: 21 },
+  'full:client-total:react18': { min: 204, gzip: 47, brotli: 109 },
+  'default:dom/index:react19': { min: 204, gzip: 38, brotli: 12 },
+  'default:dom/index:react18': { min: 204, gzip: 38, brotli: 15 },
+  'default:dom/client:react19': { min: 204, gzip: 43, brotli: 27 },
+  'default:dom/client:react18': { min: 204, gzip: 43, brotli: 9 },
+  'default:client-total:react19': { min: 204, gzip: 54, brotli: 36 },
+  'default:client-total:react18': { min: 204, gzip: 51, brotli: 64 },
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {
