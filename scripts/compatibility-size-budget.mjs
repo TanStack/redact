@@ -680,7 +680,45 @@ const emptyStyleSsrRows = {
   'nano:client-total:react18': { min: 19, gzip: 5, brotli: 13 },
 }
 
+// Measured lazy memo correctness fix, scoped to the exact comparison inputs.
+const lazyMemoBase = 'ba9fc52c5a89fbf8dd0797a365f36ce790ac3bed'
+const lazyMemoFingerprint = 'e56cc8736214c903c5a1dc08ef16099e1b95e725c46dff72d9357d4935c24f15'
+const lazyMemoInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/lazy-memo-pending.md',
+]
+const lazyMemoRows = {
+  'full:dom/index:react19': { min: 10, gzip: 1, brotli: 12 },
+  'full:dom/index:react18': { min: 10, gzip: 1, brotli: 29 },
+  'full:dom/client:react19': { min: 17, gzip: 8, brotli: 10 },
+  'full:dom/client:react18': { min: 17, gzip: 6, brotli: 3 },
+  'full:client-total:react19': { min: 17, gzip: 7 },
+  'full:client-total:react18': { min: 17, gzip: 6, brotli: 13 },
+  'default:dom/index:react19': { min: 10, gzip: 3 },
+  'default:dom/index:react18': { min: 10, gzip: 3, brotli: 5 },
+  'default:dom/client:react19': { min: 17, gzip: 8, brotli: 32 },
+  'default:dom/client:react18': { min: 17, gzip: 8 },
+  'default:client-total:react19': { min: 17, gzip: 5, brotli: 19 },
+  'default:client-total:react18': { min: 17, gzip: 9, brotli: 10 },
+  'nano:dom/index:react19': { min: 10, gzip: 3, brotli: 7 },
+  'nano:dom/index:react18': { min: 10, gzip: 3, brotli: 1 },
+  'nano:dom/client:react19': { min: 17, gzip: 6, brotli: 10 },
+  'nano:dom/client:react18': { min: 17, gzip: 6, brotli: 2 },
+  'nano:client-total:react19': { min: 17, gzip: 5, brotli: 16 },
+  'nano:client-total:react18': { min: 17, gzip: 5 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === lazyMemoBase &&
+      fingerprintInputs(lazyMemoInputs, new URL('../', import.meta.url)) === lazyMemoFingerprint) {
+    return lazyMemoRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === emptyStyleSsrBase &&
       fingerprintInputs(emptyStyleSsrInputs, new URL('../', import.meta.url)) === emptyStyleSsrFingerprint) {
     return emptyStyleSsrRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

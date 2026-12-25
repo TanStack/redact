@@ -1071,8 +1071,8 @@ export function renderNode(fiber: Fiber): void {
         renderPendingChildren(fiber);
         return;
     }
-    // Memo consumes pending state when it delegates to its inner renderer.
-    if (fiber.t !== FiberTag.Memo)
+    // Keep pending state until Memo or Lazy delegates to its inner renderer.
+    if (fiber.t !== FiberTag.Memo && fiber.t !== FiberTag.Lazy)
         fiber.g = false;
     fiber.r ||= currentRoot || findRoot(fiber);
     if (fiber.r?.sp && fiber.p?.ld && fiber.m === null)
