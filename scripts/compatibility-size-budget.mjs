@@ -846,7 +846,44 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+const formControlValueBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const formControlValueFingerprint = 'a9b87b19878cccda874cf11663c04764a64adddac5cad09c591987fe229047bd'
+const formControlValueInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/form-control-invalid-values.md',
+]
+const formControlValueRows = {
+  'full:dom/index:react19': { min: 86, gzip: 26, brotli: 47 },
+  'full:dom/index:react18': { min: 86, gzip: 27, brotli: 16 },
+  'full:dom/client:react19': { min: 80, gzip: 25, brotli: 4 },
+  'full:dom/client:react18': { min: 80, gzip: 25, brotli: 27 },
+  'full:client-total:react19': { min: 86, gzip: 16 },
+  'full:client-total:react18': { min: 86, gzip: 25, brotli: 8 },
+  'default:dom/index:react19': { min: 86, gzip: 21 },
+  'default:dom/index:react18': { min: 86, gzip: 22, brotli: 35 },
+  'default:dom/client:react19': { min: 84, gzip: 39, brotli: 50 },
+  'default:dom/client:react18': { min: 84, gzip: 39, brotli: 33 },
+  'default:client-total:react19': { min: 86, gzip: 23 },
+  'default:client-total:react18': { min: 86, gzip: 25, brotli: 5 },
+  'nano:dom/index:react19': { min: 80, gzip: 29, brotli: 11 },
+  'nano:dom/index:react18': { min: 80, gzip: 31, brotli: 12 },
+  'nano:dom/client:react19': { min: 74, gzip: 19, brotli: 15 },
+  'nano:dom/client:react18': { min: 74, gzip: 18, brotli: 8 },
+  'nano:client-total:react19': { min: 81, gzip: 35, brotli: 33 },
+  'nano:client-total:react18': { min: 81, gzip: 31, brotli: 17 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === formControlValueBase &&
+      fingerprintInputs(formControlValueInputs, new URL('../', import.meta.url)) === formControlValueFingerprint) {
+    return formControlValueRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
