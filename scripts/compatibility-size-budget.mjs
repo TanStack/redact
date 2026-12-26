@@ -846,7 +846,45 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured iterator children context cost on this exact base.
+const iteratorChildrenBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const iteratorChildrenFingerprint = 'd3dd035e7251a14411c03912a4c18691911c22a0224e1571fca0ef80f4f00fd3'
+const iteratorChildrenInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/iterator-children-context.md',
+]
+const iteratorChildrenRows = {
+  'full:dom/index:react19': { min: 23, gzip: 17, brotli: 6 },
+  'full:dom/index:react18': { min: 23, gzip: 14, brotli: 16 },
+  'full:dom/client:react19': { min: 23, gzip: 10, brotli: 0 },
+  'full:dom/client:react18': { min: 23, gzip: 13, brotli: 49 },
+  'full:client-total:react19': { min: 23, gzip: 11, brotli: 47 },
+  'full:client-total:react18': { min: 23, gzip: 11, brotli: 50 },
+  'default:dom/index:react19': { min: 23, gzip: 12, brotli: 0 },
+  'default:dom/index:react18': { min: 23, gzip: 13, brotli: 29 },
+  'default:dom/client:react19': { min: 23, gzip: 13, brotli: 13 },
+  'default:dom/client:react18': { min: 21, gzip: 16, brotli: 0 },
+  'default:client-total:react19': { min: 23, gzip: 13, brotli: 42 },
+  'default:client-total:react18': { min: 23, gzip: 11, brotli: 19 },
+  'nano:dom/index:react19': { min: 23, gzip: 13, brotli: 0 },
+  'nano:dom/index:react18': { min: 23, gzip: 14, brotli: 0 },
+  'nano:dom/client:react19': { min: 23, gzip: 14, brotli: 9 },
+  'nano:dom/client:react18': { min: 23, gzip: 14, brotli: 8 },
+  'nano:client-total:react19': { min: 23, gzip: 11, brotli: 32 },
+  'nano:client-total:react18': { min: 23, gzip: 13, brotli: 69 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === iteratorChildrenBase &&
+      fingerprintInputs(iteratorChildrenInputs, new URL('../', import.meta.url)) === iteratorChildrenFingerprint) {
+    return iteratorChildrenRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
