@@ -1,6 +1,6 @@
 import { trackInputValue } from './dom';
 // React's client renders function and symbol values as an empty string.
-const control = (value: any): any => typeof value === 'function' || typeof value === 'symbol' ? '' : value;
+export const control = (value: any): any => typeof value === 'function' || typeof value === 'symbol' ? '' : value;
 export function syncTextareaValue(el: HTMLTextAreaElement, props: any, mounting?: boolean): void {
     if (mounting) {
         const children = props.children;

@@ -11,7 +11,7 @@ export { reactId, forkId, assignReactIds } from '../../react-ids';
 import { FiberTag, type Fiber, type FiberRoot, type ReactNode, } from '../../../core';
 import { hydratedFormStates } from '../../../react/form-state';
 import { queueBeforeMutation, queueMutation, queueProp, queueText, onCommitRollback } from '../../commit';
-import { syncTextareaValue } from '../../form-controls';
+import { control, syncTextareaValue } from '../../form-controls';
 // Re-export from event-replay so all hydration concerns live behind one
 // feature boundary — the plugin's stub swap strips drainReplayQueue too.
 export { drainReplayQueue };
@@ -413,7 +413,7 @@ function queueHydrationFormState(el: Element, props: any, tag: string): void {
             const input = el as HTMLInputElement;
             if (props.type != null)
                 input.type = props.type;
-            const value = props.value ?? props.defaultValue;
+            const value = control(props.value ?? props.defaultValue);
             if (value != null) {
                 // React leaves the server's button value and name alone in this case.
                 if (props.value == null && (props.type === 'submit' || props.type === 'reset'))

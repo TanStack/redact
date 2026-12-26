@@ -63,3 +63,31 @@ describe('form controls with function or symbol values', () => {
     })
   }
 })
+
+describe('hydrating form controls with function or symbol values', () => {
+  for (const [name, value] of invalid) {
+    for (const prop of ['value', 'defaultValue'] as const) {
+      it(`hydrates a ${name} input ${prop} as empty`, async () => {
+        const { hydrateRoot } = await import('react-dom/client')
+        const container = document.createElement('div')
+        container.innerHTML = '<input/>'
+        document.body.appendChild(container)
+        const props: any = { [prop]: value }
+        if (prop === 'value') props.onChange = () => {}
+        const root = hydrateRoot(container, <input {...props} />)
+        await new Promise(resolve => setTimeout(resolve, 0))
+        flushSync(() => {})
+        const input = container.querySelector('input')!
+        expect(input.value).toBe('')
+        expect(input.getAttribute('value') ?? '').toBe('')
+        root.unmount()
+      })
+    }
+
+    it(`renders a ${name} textarea defaultValue as empty`, () => {
+      const { container, root } = mount(<textarea defaultValue={value as any} />)
+      expect(container.querySelector('textarea')!.value).toBe('')
+      root.unmount()
+    })
+  }
+})

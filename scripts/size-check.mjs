@@ -32,25 +32,25 @@ const BUDGETS = {
 }
 
 
-// User-approved persistent transition queue cost, [source, built] gzip bytes.
 // Function and symbol form-control values render as empty strings, like
 // React's client (react/react#11734). Measured on main 4fea1a67, [source, built].
 const FORM_CONTROL_VALUE_SIZE_ALLOWANCE = {
-  'redact/dom-client': [40, 29],
-  'client total': [21, 24],
-  'client total (default Vite)': [16, 30],
-  'redact/dom-client (activity=stub)': [22, 27],
-  'redact/dom-client (fragmentRefs=stub)': [40, 41],
-  'redact/dom-client (viewTransitions=stub)': [25, 36],
-  'redact/dom-client (portal=stub)': [43, 28],
-  'redact/dom-client (context=stub)': [33, 34],
-  'redact/dom-client (memo=stub)': [48, 39],
-  'redact/dom-client (forwardRef=stub)': [22, 23],
-  'redact/dom-client (lazy=stub)': [46, 31],
-  'redact/dom-client (classComponents=stub)': [44, 39],
+  'redact/dom-client': [43, 30],
+  'client total': [23, 31],
+  'client total (default Vite)': [14, 28],
+  'redact/dom-client (activity=stub)': [29, 29],
+  'redact/dom-client (fragmentRefs=stub)': [38, 45],
+  'redact/dom-client (viewTransitions=stub)': [25, 35],
+  'redact/dom-client (portal=stub)': [44, 28],
+  'redact/dom-client (context=stub)': [37, 33],
+  'redact/dom-client (memo=stub)': [44, 40],
+  'redact/dom-client (forwardRef=stub)': [25, 26],
+  'redact/dom-client (lazy=stub)': [48, 36],
+  'redact/dom-client (classComponents=stub)': [45, 36],
   'redact/dom-client (nano)': [17, 17],
 }
 
+// User-approved persistent transition queue cost, [source, built] gzip bytes.
 // Only this measured increment is allowed for individual entries. Both client
 // totals keep their original hard limits now that the shared runtime fits again.
 // Evidence: benchmarks/results/rd-queue-implementation/matched-{base,node}-size.txt
