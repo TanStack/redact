@@ -846,7 +846,41 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured cost of retrying a failed render with the pending transition.
+const errorRetryTransitionBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const errorRetryTransitionFingerprint = '0ca2bcf56175f3139a9300c52c77e83387179c5d6454d0c0126537ddb2c41de9'
+const errorRetryTransitionInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/retry-error-with-pending-transition.md',
+]
+const errorRetryTransitionRows = {
+  'full:dom/index:react19': { min: 150, gzip: 67, brotli: 58 },
+  'full:dom/index:react18': { min: 150, gzip: 63, brotli: 101 },
+  'full:dom/client:react19': { min: 150, gzip: 51, brotli: 4 },
+  'full:dom/client:react18': { min: 150, gzip: 52, brotli: 58 },
+  'full:client-total:react19': { min: 150, gzip: 53, brotli: 54 },
+  'full:client-total:react18': { min: 150, gzip: 52, brotli: 60 },
+  'default:dom/index:react19': { min: 150, gzip: 37 },
+  'default:dom/index:react18': { min: 150, gzip: 38, brotli: 8 },
+  'default:dom/client:react19': { min: 150, gzip: 59, brotli: 31 },
+  'default:dom/client:react18': { min: 150, gzip: 58, brotli: 18 },
+  'default:client-total:react19': { min: 150, gzip: 55, brotli: 68 },
+  'default:client-total:react18': { min: 150, gzip: 46, brotli: 16 },
+  'nano:dom/client:react19': { brotli: 4 },
+  'nano:client-total:react18': { brotli: 15 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === errorRetryTransitionBase &&
+      fingerprintInputs(errorRetryTransitionInputs, new URL('../', import.meta.url)) === errorRetryTransitionFingerprint) {
+    return errorRetryTransitionRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
