@@ -53,3 +53,34 @@ it('renderToStaticMarkup emits only the fallback of a suspended boundary', () =>
   expect(renderToStaticMarkup(<div><React.Suspense fallback={<u>loading</u>}><Child /></React.Suspense></div>))
     .toBe('<div><u>loading</u></div>')
 })
+
+it('reports an incomplete server boundary once even when a sibling delays hydration', async () => {
+  const Child = cases.use()
+  let resolveSibling!: (value: string) => void
+  const sibling = new Promise<string>(resolve => { resolveSibling = resolve })
+  let attemptedSibling!: () => void
+  const siblingAttempt = new Promise<void>(resolve => { attemptedSibling = resolve })
+  function Sibling() {
+    attemptedSibling()
+    return <p>{React.use(sibling)}</p>
+  }
+  const App = ({ server = false }: { server?: boolean }) => (
+    <div>
+      <React.Suspense fallback={<u>loading</u>}><Child /></React.Suspense>
+      {server ? <p>sibling</p> : <Sibling />}
+    </div>
+  )
+  const container = document.body.appendChild(document.createElement('div'))
+  container.innerHTML = renderToString(<App server />)
+  const errors: unknown[] = []
+  const root = hydrateRoot(container, <App />, { onRecoverableError: error => errors.push(error) })
+  try {
+    await siblingAttempt
+    resolveSibling('sibling')
+    await vi.waitFor(() => expect(container.textContent).toBe('contentsibling'))
+    expect(errors).toHaveLength(1)
+  } finally {
+    root.unmount()
+    container.remove()
+  }
+})

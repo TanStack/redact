@@ -169,6 +169,17 @@ const COMMIT_EVENT_SIZE_ALLOWANCE = {
 // Measured cost of client-rendering boundaries that suspend in renderToString, [source, built].
 const RENDER_TO_STRING_SUSPENSE_SIZE_ALLOWANCE = {
   'redact/server': [7, 7],
+  'redact/dom-client': [2, 4],
+  'client total': [4, 4],
+  'client total (default Vite)': [8, 5],
+  'redact/dom-client (activity=stub)': [3, 0],
+  'redact/dom-client (fragmentRefs=stub)': [8, 5],
+  'redact/dom-client (viewTransitions=stub)': [6, 3],
+  'redact/dom-client (portal=stub)': [2, 3],
+  'redact/dom-client (memo=stub)': [1, 3],
+  'redact/dom-client (forwardRef=stub)': [2, 2],
+  'redact/dom-client (lazy=stub)': [5, 4],
+  'redact/dom-client (context=stub)': [0, 1],
 }
 
 // Measured unnamed ViewTransition hydration ID cost, [source, built].
