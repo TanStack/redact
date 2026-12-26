@@ -476,8 +476,10 @@ function walkSuspense(
       onSuspend: opts.onSuspend ? (boundary) => nested.push(boundary) : undefined,
       nextBoundaryId: opts.nextBoundaryId,
     })
-    if (!suspended) {
-      opts.emit(`<!--${isBrowserError(thenable) ? '$!' : '$E'}${id}-->${fallbackParts.join('')}<!--/$-->`)
+    // Without onSuspend (renderToString) nothing will stream the content later,
+    // so mark the boundary for client rendering, as React does.
+    if (!suspended || !opts.onSuspend) {
+      opts.emit(`<!--${!suspended && isBrowserError(thenable) ? '$!' : '$E'}${id}-->${fallbackParts.join('')}<!--/$-->`)
     } else emitBoundary(opts, id, fallbackParts.join(''))
     for (const boundary of nested) opts.onSuspend?.(boundary)
     if (suspended) opts.onSuspend?.([

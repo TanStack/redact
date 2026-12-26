@@ -846,7 +846,33 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured cost of client-rendering boundaries that suspend in renderToString.
+const renderToStringSuspenseBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const renderToStringSuspenseFingerprint = '87c6bdee233da2ad926f6bda1a370bdc03ba5c904562e680edd9e4dd5f27b473'
+const renderToStringSuspenseInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/rendertostring-suspense-client-render.md',
+]
+const renderToStringSuspenseRows = {
+  'full:server/index:react19': { min: 19, gzip: 7, brotli: 44 },
+  'full:server/index:react18': { min: 19, gzip: 7, brotli: 10 },
+  'default:server/index:react19': { min: 19, gzip: 7, brotli: 44 },
+  'default:server/index:react18': { min: 19, gzip: 7, brotli: 10 },
+  'nano:server/index:react19': { min: 19, gzip: 7, brotli: 44 },
+  'nano:server/index:react18': { min: 19, gzip: 7, brotli: 10 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === renderToStringSuspenseBase &&
+      fingerprintInputs(renderToStringSuspenseInputs, new URL('../', import.meta.url)) === renderToStringSuspenseFingerprint) {
+    return renderToStringSuspenseRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
