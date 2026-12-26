@@ -846,7 +846,33 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured suspended stream fallback correctness fix, scoped to the exact comparison inputs.
+const suspendedStreamFallbackBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const suspendedStreamFallbackFingerprint = 'd06509c802619a6fb573e8d9a53209972a0d16e4038be8582b734b11eabdbf99'
+const suspendedStreamFallbackInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/retry-suspended-stream-fallback.md',
+]
+const suspendedStreamFallbackRows = {
+  'full:server/index:react19': { min: 79, gzip: 34, brotli: 48 },
+  'full:server/index:react18': { min: 79, gzip: 36, brotli: 48 },
+  'default:server/index:react19': { min: 79, gzip: 34, brotli: 48 },
+  'default:server/index:react18': { min: 79, gzip: 36, brotli: 48 },
+  'nano:server/index:react19': { min: 79, gzip: 34, brotli: 48 },
+  'nano:server/index:react18': { min: 79, gzip: 36, brotli: 48 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === suspendedStreamFallbackBase &&
+      fingerprintInputs(suspendedStreamFallbackInputs, new URL('../', import.meta.url)) === suspendedStreamFallbackFingerprint) {
+    return suspendedStreamFallbackRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

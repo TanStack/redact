@@ -470,12 +470,21 @@ function walkSuspense(
       else opts.onError?.(thenable)
     }
     const fallbackParts: string[] = []
-    walkNode(props.fallback, {
-      ...opts,
-      emit: (s) => fallbackParts.push(s),
-      onSuspend: opts.onSuspend ? (boundary) => nested.push(boundary) : undefined,
-      nextBoundaryId: opts.nextBoundaryId,
-    })
+    try {
+      walkNode(props.fallback, {
+        ...opts,
+        emit: (s) => fallbackParts.push(s),
+        onSuspend: opts.onSuspend ? (boundary) => nested.push(boundary) : undefined,
+        nextBoundaryId: opts.nextBoundaryId,
+      })
+    } catch (fallbackError) {
+      // Retry as soon as the content is ready. If it rejects, keep waiting
+      // for the fallback so the retry can render it and report the error once.
+      if (suspended && isThenable(fallbackError)) {
+        throw Promise.race([Promise.resolve(thenable).catch(() => fallbackError), fallbackError])
+      }
+      throw fallbackError
+    }
     if (!suspended) {
       opts.emit(`<!--${isBrowserError(thenable) ? '$!' : '$E'}${id}-->${fallbackParts.join('')}<!--/$-->`)
     } else emitBoundary(opts, id, fallbackParts.join(''))
