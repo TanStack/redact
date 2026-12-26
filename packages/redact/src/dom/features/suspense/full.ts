@@ -17,11 +17,12 @@ let suspendHandler: ((t: Promise<any>) => void) | null = null;
 // alongside the hidden primary until the pending promise resolves.
 //
 // We track the hidden subtree DOM in `state.d` (root host nodes +
-// their original `display` so we can restore it) and the fallback as a
+// their original display or text so we can restore them) and the fallback as a
 // detached Fragment fiber in `state.f` (deliberately kept OUT of
 // `fiber.c` so reconciles against `props.children` don't trip on it).
 // First-mount suspensions discard the failed primary but retain a separate
 // fallback fiber so unsuccessful retries preserve its state and DOM.
+type HiddenNode = [HTMLElement | Text, string];
 interface SuspenseState {
     p?: Promise<any> | null;
     b?: Comment;
@@ -30,10 +31,7 @@ interface SuspenseState {
     w?: boolean;
     u?: boolean;
     // Re-suspend preservation:
-    d?: Array<[
-        HTMLElement,
-        string
-    ]> | null;
+    d?: HiddenNode[] | null;
     f?: Fiber | null;
 }
 export function scheduleRetry(fiber: Fiber): void {
@@ -89,17 +87,21 @@ function disconnectLayout(fiber: Fiber): void {
 // Walk a fiber subtree collecting host/text DOM nodes that sit at the root
 // of the subtree (do not descend through their children — display:none on
 // the root hides the whole element). Used by the hide-on-suspend path.
-function hideRootHostDoms(fiber: Fiber, out: Array<[
-    HTMLElement,
-    string
-]>, portalsOnly = false): void {
+function hideRootHostDoms(fiber: Fiber, out: HiddenNode[], portalsOnly = false): void {
+    if (!portalsOnly && fiber.t === FiberTag.Text) {
+        const node = fiber.n as Text;
+        const entry: HiddenNode = [node, ''];
+        out.push(entry);
+        queueMutation(() => {
+            entry[1] = node.data;
+            node.data = '';
+        });
+        return;
+    }
     if (!portalsOnly && fiber.t === FiberTag.Host) {
         const el = fiber.n as HTMLElement;
         const existing = out.find(([node]) => node === el);
-        const entry: [
-            HTMLElement,
-            string
-        ] = existing ?? [el, el.style.display];
+        const entry: HiddenNode = existing ?? [el, el.style.display];
         if (!existing)
             out.push(entry);
         const display = fiber.v?.style?.display;
@@ -204,8 +206,12 @@ export function renderSuspense(fiber: Fiber): void {
         // Show the primary before its children render: a boundary inside can hide
         // its own part in this attempt. A new suspension rewinds this.
         queueMutation(() => {
-            for (const [el, origDisplay] of wasHidden)
-                el.style.display = origDisplay;
+            for (const [node, value] of wasHidden) {
+                if ('style' in node)
+                    node.style.display = value;
+                else
+                    node.data = value;
+            }
         });
     }
     const prevHandler = suspendHandler;
@@ -251,10 +257,7 @@ export function renderSuspense(fiber: Fiber): void {
             // Hide the primary subtree's root host doms so the fallback is the only
             // thing visible, but the underlying nodes (and their scroll/state/focus)
             // survive. Save original `display` for the resume path.
-            const hidden: Array<[
-                HTMLElement,
-                string
-            ]> = [];
+            const hidden: HiddenNode[] = [];
             let c: Fiber | null = hadCommittedPrimary;
             while (c) {
                 setUpdateBoundary(c, fiber);

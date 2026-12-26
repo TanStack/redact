@@ -122,24 +122,25 @@ function syncDom(fiber: Fiber): void {
         });
     }
     else if (setRetainedFlag(fiber, 'ah', false)) {
-        const props = fiber.v;
-        if (fiber.t === FiberTag.Host) {
-            const display = props?.style?.display;
-            const visibleDisplay = display == null || typeof display === 'boolean' ? '' : ('' + display).trim();
-            // Transfer the display value when Suspense still owns this node.
-            // It may have captured Activity's display:none during the hide.
-            for (let parent = fiber.p; parent; parent = parent.p) {
-                const entry = parent.t === FiberTag.Suspense && parent.b?.d?.find(([node]: [Node, string]) => node === fiber.n);
-                if (entry) {
-                    queueMutation(() => { entry[1] = visibleDisplay; });
-                    return;
-                }
+        const node = fiber.n as HTMLElement | Text;
+        const display = fiber.v?.style?.display;
+        const value = 'style' in node
+            ? display == null || typeof display === 'boolean' ? '' : ('' + display).trim()
+            : fiber.v;
+        // Suspense can still own the hidden node after Activity reveals it.
+        for (let parent = fiber.p; parent; parent = parent.p) {
+            const entry = parent.t === FiberTag.Suspense && parent.b?.d?.find(([hidden]: [Node, string]) => hidden === node);
+            if (entry) {
+                queueMutation(() => { entry[1] = value; });
+                return;
             }
-            queueMutation(() => { (fiber.n as HTMLElement).style.display = visibleDisplay; });
         }
-        else {
-            queueMutation(() => { fiber.n!.nodeValue = props; });
-        }
+        queueMutation(() => {
+            if ('style' in node)
+                node.style.display = value;
+            else
+                node.data = value;
+        });
     }
 }
 installCapability('i', isHidden);
