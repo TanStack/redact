@@ -29,6 +29,36 @@ it.each(['original', 'updated'])('hides a bare text node while its boundary susp
   }
 })
 
+it('hides and restores a bare text node across repeated suspensions', async () => {
+  let resolve!: () => void
+  let pending = new Promise<void>(done => { resolve = done })
+  function Text({ value, blocked }: { value: string, blocked?: boolean }) {
+    if (blocked) use(pending)
+    return value
+  }
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  const view = (value: string, blocked = false) =>
+    <Suspense fallback={<i>Loading</i>}><Text value={value} blocked={blocked} /></Suspense>
+  try {
+    await act(() => { flushSync(() => root.render(view('first'))) })
+    const node = container.firstChild
+    await act(() => { flushSync(() => root.render(view('second', true))) })
+    expect(container.textContent).toBe('Loading')
+    await act(async () => { resolve(); await pending })
+    expect(container.textContent).toBe('second')
+    pending = new Promise<void>(done => { resolve = done })
+    await act(() => { flushSync(() => root.render(view('third', true))) })
+    expect(container.textContent).toBe('Loading')
+    expect(node?.parentNode).toBe(container)
+    await act(async () => { resolve(); await pending })
+    expect(container.textContent).toBe('third')
+    expect(container.firstChild).toBe(node)
+  } finally {
+    await act(() => root.unmount())
+  }
+})
+
 it.each(['before', 'after'] as const)('keeps portal text hidden when ancestor Activity reveals %s Suspense resolves', async timing => {
   const container = document.body.appendChild(document.createElement('div'))
   const target = document.body.appendChild(document.createElement('section'))
