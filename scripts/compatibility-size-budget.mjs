@@ -846,7 +846,51 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured option value parity costs against the exact main revision.
+const optionValueBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const optionValueFingerprint = '54886197c5eb6686053513899c5eeceb8d73dc53efefa8c17a87244767a6c3b0'
+const optionValueInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/option-value-attributes.md',
+]
+const optionValueRows = {
+  'full:dom/index:react19': { min: 123, gzip: 34, brotli: 19 },
+  'full:dom/index:react18': { min: 123, gzip: 36, brotli: 38 },
+  'full:dom/client:react19': { min: 123, gzip: 28, brotli: 20 },
+  'full:dom/client:react18': { min: 123, gzip: 29, brotli: 49 },
+  'full:server/index:react19': { min: 137, gzip: 47, brotli: 41 },
+  'full:server/index:react18': { min: 137, gzip: 49, brotli: 38 },
+  'full:client-total:react19': { min: 123, gzip: 37, brotli: 34 },
+  'full:client-total:react18': { min: 123, gzip: 34, brotli: 54 },
+  'default:dom/index:react19': { min: 123, gzip: 30 },
+  'default:dom/index:react18': { min: 123, gzip: 31, brotli: 55 },
+  'default:dom/client:react19': { min: 123, gzip: 32, brotli: 37 },
+  'default:dom/client:react18': { min: 121, gzip: 36, brotli: 37 },
+  'default:server/index:react19': { min: 137, gzip: 47, brotli: 41 },
+  'default:server/index:react18': { min: 137, gzip: 49, brotli: 38 },
+  'default:client-total:react19': { min: 123, gzip: 40, brotli: 37 },
+  'default:client-total:react18': { min: 123, gzip: 38, brotli: 31 },
+  'nano:dom/index:react19': { min: 107, gzip: 27 },
+  'nano:dom/index:react18': { min: 107, gzip: 28 },
+  'nano:dom/client:react19': { min: 107, gzip: 31, brotli: 25 },
+  'nano:dom/client:react18': { min: 107, gzip: 31, brotli: 12 },
+  'nano:server/index:react19': { min: 137, gzip: 47, brotli: 41 },
+  'nano:server/index:react18': { min: 137, gzip: 49, brotli: 38 },
+  'nano:client-total:react19': { min: 107, gzip: 30, brotli: 20 },
+  'nano:client-total:react18': { min: 107, gzip: 29, brotli: 58 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === optionValueBase &&
+      fingerprintInputs(optionValueInputs, new URL('../', import.meta.url)) === optionValueFingerprint) {
+    return optionValueRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

@@ -223,7 +223,7 @@ function hydrateProps(fiber: Fiber, el: Element, props: Record<string, any>, tag
             mismatch = (el as HTMLElement).innerHTML !== '' + html;
         } else {
             const attr = attributeName(k, isSvg);
-            if (k === 'style' || k === 'value' && value != null && value !== false) {
+            if (k === 'style' || k === 'value' && value != null && (value !== false || tag === 'option')) {
                 expected ??= createHostNode(tag, isSvg, hydrationProbeDocument ??= el.ownerDocument.implementation.createHTMLDocument(''));
                 setProp(expected, k, value, undefined, isSvg);
                 mismatch = k === 'style'
