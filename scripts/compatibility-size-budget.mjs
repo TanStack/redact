@@ -846,7 +846,35 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured ref-free forwardRef correctness cost on this exact base.
+const forwardRefPropsBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const forwardRefPropsFingerprint = 'bd74f70fe7620dc33760cec44ef9a7e1a103f1c1aa0ea1ac74193069636ba8cd'
+const forwardRefPropsInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/preserve-forward-ref-props.md',
+]
+const forwardRefPropsRows = {
+  'full:dom/client:react19': { min: 63, gzip: 19, brotli: 27 },
+  'full:dom/client:react18': { min: 63, gzip: 18, brotli: 59 },
+  'full:client-total:react19': { min: 63, gzip: 15, brotli: 28 },
+  'full:client-total:react18': { min: 63, gzip: 22, brotli: 60 },
+  'default:dom/client:react19': { min: 63, gzip: 24, brotli: 19 },
+  'default:dom/client:react18': { min: 63, gzip: 24, brotli: 8 },
+  'default:client-total:react19': { min: 63, gzip: 20, brotli: 27 },
+  'default:client-total:react18': { min: 63, gzip: 21, brotli: 90 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === forwardRefPropsBase &&
+      fingerprintInputs(forwardRefPropsInputs, new URL('../', import.meta.url)) === forwardRefPropsFingerprint) {
+    return forwardRefPropsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
