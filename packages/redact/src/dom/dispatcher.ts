@@ -112,6 +112,9 @@ export function renderWithHooks(fiber: Fiber, render: (props: any, ref?: any) =>
             if (process.env.NODE_ENV !== 'production') ReactSharedInternals.H = devToolsDispatcher(fiber, DISPATCHER);
             fiber.g = false;
             rendered = render(props, ref);
+            // Iterator children are read while hooks can still read context, like React.
+            if (isFunction((rendered as any)?.next))
+                rendered = [...rendered as any];
         } while (fiber.g);
         if (canBail && hookFlags === 2) {
             // React accepts the rendered dependencies on a reducer bailout, but
