@@ -1,8 +1,10 @@
 import { trackInputValue } from './dom';
+// React's client renders function and symbol values as an empty string.
+const control = (value: any): any => typeof value === 'function' || typeof value === 'symbol' ? '' : value;
 export function syncTextareaValue(el: HTMLTextAreaElement, props: any, mounting?: boolean): void {
     if (mounting) {
         const children = props.children;
-        const initial = props.value ?? props.defaultValue ?? (Array.isArray(children) ? children[0] : children) ?? '';
+        const initial = control(props.value ?? props.defaultValue ?? (Array.isArray(children) ? children[0] : children) ?? '');
         el.defaultValue = initial;
         // The strict check also preserves React's clean numeric-default state.
         if (initial !== '' && el.textContent === initial) {
@@ -11,12 +13,12 @@ export function syncTextareaValue(el: HTMLTextAreaElement, props: any, mounting?
         }
         return;
     }
-    const value = props.value;
+    const value = control(props.value);
     if (value != null && el.value !== '' + value) {
         el.value = '' + value;
         trackInputValue(el);
     }
-    const fallback = props.defaultValue ?? value ?? '';
+    const fallback = control(props.defaultValue) ?? value ?? '';
     if (el.defaultValue !== '' + fallback)
         el.defaultValue = '' + fallback;
 }
@@ -30,8 +32,8 @@ export function syncInputValue(el: HTMLInputElement, props: any, prev?: any): vo
     else if (props.defaultChecked != null) {
         el.defaultChecked = !!props.defaultChecked;
     }
-    const value = props.value;
-    const fallback = props.defaultValue;
+    const value = control(props.value);
+    const fallback = control(props.defaultValue);
     const button = el.type === 'submit' || el.type === 'reset';
     if (!prev && value == null && button)
         return;
@@ -56,7 +58,7 @@ export function syncInputValue(el: HTMLInputElement, props: any, prev?: any): vo
 }
 export function syncSelectValue(select: HTMLSelectElement, props: any, prev?: any): void {
     const multiple = select.multiple;
-    const value = props.value ?? ((!prev || !!prev.multiple !== multiple) ? props.defaultValue ?? (prev && []) : null);
+    const value = control(props.value ?? ((!prev || !!prev.multiple !== multiple) ? props.defaultValue ?? (prev && []) : null));
     if (value == null)
         return;
     const defaults = props.value == null && props.defaultValue != null;
