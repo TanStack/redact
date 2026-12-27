@@ -846,7 +846,41 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured late streamed Suspense reveal fix, scoped to the exact inputs.
+const lateStreamRevealBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const lateStreamRevealFingerprint = 'cf97668588509eabee8d5e36f9c6017572f2a8e159e95dffe74f94d5ca20af59'
+const lateStreamRevealInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/keep-client-rendered-stream-boundary.md',
+]
+const lateStreamRevealRows = {
+  'full:dom/client:react19': { min: 81, gzip: 27 },
+  'full:dom/client:react18': { min: 81, gzip: 27, brotli: 19 },
+  'full:server/index:react19': { min: 133, gzip: 23, brotli: 26 },
+  'full:server/index:react18': { min: 133, gzip: 26, brotli: 25 },
+  'full:client-total:react19': { min: 81, gzip: 30 },
+  'full:client-total:react18': { min: 81, gzip: 28, brotli: 58 },
+  'default:dom/client:react19': { min: 81, gzip: 28, brotli: 28 },
+  'default:dom/client:react18': { min: 81, gzip: 28, brotli: 10 },
+  'default:server/index:react19': { min: 133, gzip: 23, brotli: 26 },
+  'default:server/index:react18': { min: 133, gzip: 26, brotli: 25 },
+  'default:client-total:react19': { min: 81, gzip: 30, brotli: 20 },
+  'default:client-total:react18': { min: 81, gzip: 29, brotli: 23 },
+  'nano:server/index:react19': { min: 133, gzip: 23, brotli: 26 },
+  'nano:server/index:react18': { min: 133, gzip: 26, brotli: 25 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === lateStreamRevealBase &&
+      fingerprintInputs(lateStreamRevealInputs, new URL('../', import.meta.url)) === lateStreamRevealFingerprint) {
+    return lateStreamRevealRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

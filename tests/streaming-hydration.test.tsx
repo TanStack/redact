@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import * as React from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -87,6 +87,100 @@ describe('streaming hydration', () => {
     expect(btn.textContent).toBe('1')
     // Real content is still there
     expect(container.querySelector('#x')?.textContent).toBe('hi')
+  })
+
+  it('keeps the client content when a late stream chunk follows an Activity reveal', async () => {
+    const gate = Promise.withResolvers<void>()
+    const nestedGate = Promise.withResolvers<void>()
+    const calls: string[] = []
+    let show!: () => void
+
+    function Nested({ server }: { server: boolean }) {
+      if (server) React.use(nestedGate.promise)
+      return <em>nested</em>
+    }
+
+    function Content({ server }: { server: boolean }) {
+      if (server) React.use(gate.promise)
+      React.useEffect(() => {
+        calls.push('mounted')
+        return () => { calls.push('cleaned up') }
+      }, [])
+      return <b>content<React.Suspense fallback="nested waiting"><Nested server={server} /></React.Suspense></b>
+    }
+
+    function App({ server }: { server: boolean }) {
+      const [mode, setMode] = React.useState<'visible' | 'hidden'>('visible')
+      React.useLayoutEffect(() => {
+        show = () => setMode('visible')
+        setMode('hidden')
+      }, [])
+      return (
+        <React.Activity mode={mode}>
+          <React.Suspense fallback="outer">
+            <section>
+              <React.Suspense fallback="waiting"><Content server={server} /></React.Suspense>
+            </section>
+          </React.Suspense>
+        </React.Activity>
+      )
+    }
+
+    const stream = await renderToReadableStream(<App server />, { bootstrapScriptContent: 'void 0' })
+    const reader = stream.getReader()
+    const decoder = new TextDecoder()
+    let shell = ''
+    while (!shell.includes('$RC=function')) {
+      const { value, done } = await reader.read()
+      if (done) break
+      shell += decoder.decode(value, { stream: true })
+    }
+    expect(shell).toContain('waiting')
+    const container = installContainer(shell)
+    executeScriptsIn(container)
+    const root = hydrateRoot(container, <App server={false} />)
+    let staging: HTMLDivElement | undefined
+    try {
+      expect(container.querySelector('section')?.style.display).toBe('none')
+      expect(calls).toEqual([])
+      flushSync(show)
+      const clientContent = container.querySelector('b')
+      expect(clientContent?.textContent).toBe('contentnested')
+      await vi.waitFor(() => expect(calls).toEqual(['mounted']))
+
+      gate.resolve()
+      let parentChunk = ''
+      while (!parentChunk.includes('</script>')) {
+        const { value, done } = await reader.read()
+        if (done) break
+        parentChunk += decoder.decode(value, { stream: true })
+      }
+      expect(parentChunk).toContain('nested waiting')
+      staging = installContainer(parentChunk)
+      executeScriptsIn(staging)
+      expect(container.querySelector('b')).toBe(clientContent)
+      expect(staging.querySelector('[id^="S:"]')).toBeNull()
+
+      nestedGate.resolve()
+      let rest = ''
+      for (;;) {
+        const { value, done } = await reader.read()
+        if (done) break
+        rest += decoder.decode(value, { stream: true })
+      }
+      rest += decoder.decode()
+      expect(rest).toContain('<em>nested</em>')
+      staging.innerHTML = rest
+      executeScriptsIn(staging)
+      expect(container.querySelectorAll('b')).toHaveLength(1)
+      expect(container.querySelector('b')).toBe(clientContent)
+      expect(calls).toEqual(['mounted'])
+      expect(staging.querySelector('[id^="S:"]')).toBeNull()
+    } finally {
+      root.unmount()
+      container.remove()
+      staging?.remove()
+    }
   })
 
   it('re-hydrates a pending boundary when the server reveal fires', async () => {

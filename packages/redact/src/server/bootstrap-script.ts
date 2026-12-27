@@ -15,6 +15,7 @@
  *
  * Client hydration calls $RH(ID, cb) to register a callback invoked once the
  * boundary has been revealed (or immediately, if it was already revealed).
+ * The returned function cancels the reveal if the client finishes first.
  *
  * Early-event buffering: before the main bundle is parsed, we attach capture
  * listeners for a small set of interactive events and push them into a buffer.
@@ -31,21 +32,21 @@ export const BOUNDARY_REVEAL_RUNTIME =
       `document.head.insertBefore(n,p?p.nextSibling:document.head.firstChild);` +
     `}` +
     `function load(n,e){return new Promise(function(y,x){n.onload=function(){e.p=null;y()};n.onerror=function(){e.p=null;x()}})}` +
+    `function move(s,b){while(s.firstChild)b.before(s.firstChild);s.remove()}` +
     `window.$RH=function(i,f){` +
-      `if(!document.getElementById("B:"+i))f();` +
-      `else c[i]=f;` +
+      `var b=document.getElementById("B:"+i);if(!b){f();return}` +
+      `c[i]=f;return function(){if(c[i]!==f)return;delete c[i];` +
+        `var m=b.previousSibling;if(m&&m.nodeType===8)m.data="$"+i;` +
+        `move(b,b)};` +
     `};` +
     `window.$RC=function(i){` +
       `var s=document.getElementById("S:"+i),b=document.getElementById("B:"+i);` +
-      `if(!s||!b)return;` +
+      `if(!s)return;if(!b){s.remove();return}` +
       `var a=document.querySelectorAll('body link[rel="stylesheet"][data-precedence],body style[data-precedence]');` +
       `for(var j=0;j<a.length;j++){` +
         `var n=a[j];if(n.getAttribute("media")==="not all")n.removeAttribute("media");place(n,n.getAttribute("data-precedence"));` +
       `}` +
-      `var p=b.parentNode,m=b.previousSibling;` +
-      `while(s.firstChild)p.insertBefore(s.firstChild,b);` +
-      `s.parentNode.removeChild(s);` +
-      `p.removeChild(b);` +
+      `var m=b.previousSibling;move(s,b);b.remove();` +
       `if(m&&m.nodeType===8)m.data="$"+i;` +
       `if(c[i]){var f=c[i];delete c[i];f()}` +
     `};` +

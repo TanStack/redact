@@ -174,7 +174,7 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
         clearHydrationCursor(fiber);
     }
     advanceCursorPast(fiber.p!, endMark);
-    (globalThis as any).$RH?.(id, () => rehydrateBoundary(fiber));
+    fiber.b.cancelReveal = (globalThis as any).$RH?.(id, () => rehydrateBoundary(fiber));
     // If the inline runtime isn't present, nothing external will mark us dy.
     fiber.m = props;
 }
