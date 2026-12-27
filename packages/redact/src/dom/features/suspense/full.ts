@@ -28,7 +28,7 @@ interface SuspenseState {
     e?: Comment;
     r?: any;
     w?: boolean;
-    cancelReveal?: () => void;
+    cancelReveal?: (() => void) | undefined;
     u?: boolean;
     // Re-suspend preservation:
     d?: Array<[

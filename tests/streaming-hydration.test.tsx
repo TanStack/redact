@@ -89,19 +89,42 @@ describe('streaming hydration', () => {
     expect(container.querySelector('#x')?.textContent).toBe('hi')
   })
 
+  it('can cancel a reveal after its fallback wrapper was detached', () => {
+    const bindings: { $RH?: (id: number, reveal: () => void) => () => void; $RE_stop?: () => void } = {}
+    const fallback = installContainer('pending')
+    fallback.id = 'B:99'
+    new Function('window', 'document', BOUNDARY_REVEAL_RUNTIME)(bindings, document)
+    try {
+      const reveal = vi.fn()
+      const cancel = bindings.$RH!(99, reveal)
+      fallback.remove()
+      const move = vi.spyOn(fallback, 'before').mockImplementation(() => {
+        throw new Error('Tried to move a child before a detached wrapper')
+      })
+      expect(cancel).not.toThrow()
+      expect(move).not.toHaveBeenCalled()
+      expect(reveal).not.toHaveBeenCalled()
+    } finally {
+      fallback.remove()
+      bindings.$RE_stop?.()
+    }
+  })
+
   it('keeps the client content when a late stream chunk follows an Activity reveal', async () => {
-    const gate = Promise.withResolvers<void>()
-    const nestedGate = Promise.withResolvers<void>()
+    let sendParent!: () => void
+    let sendNested!: () => void
+    const parentData = new Promise<void>(resolve => { sendParent = resolve })
+    const nestedData = new Promise<void>(resolve => { sendNested = resolve })
     const calls: string[] = []
     let show!: () => void
 
     function Nested({ server }: { server: boolean }) {
-      if (server) React.use(nestedGate.promise)
+      if (server) React.use(nestedData)
       return <em>nested</em>
     }
 
     function Content({ server }: { server: boolean }) {
-      if (server) React.use(gate.promise)
+      if (server) React.use(parentData)
       React.useEffect(() => {
         calls.push('mounted')
         return () => { calls.push('cleaned up') }
@@ -148,7 +171,7 @@ describe('streaming hydration', () => {
       expect(clientContent?.textContent).toBe('contentnested')
       await vi.waitFor(() => expect(calls).toEqual(['mounted']))
 
-      gate.resolve()
+      sendParent()
       let parentChunk = ''
       while (!parentChunk.includes('</script>')) {
         const { value, done } = await reader.read()
@@ -161,7 +184,7 @@ describe('streaming hydration', () => {
       expect(container.querySelector('b')).toBe(clientContent)
       expect(staging.querySelector('[id^="S:"]')).toBeNull()
 
-      nestedGate.resolve()
+      sendNested()
       let rest = ''
       for (;;) {
         const { value, done } = await reader.read()

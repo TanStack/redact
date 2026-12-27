@@ -185,7 +185,7 @@ const UNNAMED_VIEW_TRANSITION_IDS_SIZE_ALLOWANCE = {
 // Measured late streamed Suspense reveal fix, [source, built].
 const LATE_STREAM_REVEAL_SIZE_ALLOWANCE = {
   'redact/dom-client': [25, 28],
-  'redact/server': [21, 27],
+  'redact/server': [32, 39],
   'client total': [24, 25],
   'client total (default Vite)': [28, 26],
   'redact/dom-client (activity=stub)': [27, 25],
