@@ -89,7 +89,7 @@ describe('streaming hydration', () => {
     expect(container.querySelector('#x')?.textContent).toBe('hi')
   })
 
-  it.each(['before', 'during'])('can cancel a reveal when its fallback is detached %s moving children', (when) => {
+  it.each(['before', 'during', 'reinsert'])('can cancel a reveal if child moves are interrupted (%s)', (when) => {
     const bindings: { $RH?: (id: number, reveal: () => void) => () => void; $RE_stop?: () => void } = {}
     const fallback = installContainer('<i>pending</i><i>more</i>')
     fallback.id = 'B:99'
@@ -99,10 +99,17 @@ describe('streaming hydration', () => {
       const cancel = bindings.$RH!(99, reveal)
       if (when === 'before') fallback.remove()
       const move = vi.spyOn(fallback, 'before')
-        .mockImplementationOnce(() => { fallback.remove() })
-        .mockImplementation(() => { throw new Error('Move continued after the wrapper was detached') })
+        .mockImplementationOnce(node => {
+          if (when === 'reinsert') fallback.appendChild(node as Node)
+          else fallback.remove()
+        })
+        .mockImplementationOnce(node => {
+          if (when !== 'reinsert') throw new Error('Move continued after detachment')
+          fallback.appendChild(node as Node)
+        })
+        .mockImplementation(() => { throw new Error('Move repeated after processing the original children') })
       expect(cancel).not.toThrow()
-      expect(move).toHaveBeenCalledTimes(when === 'before' ? 0 : 1)
+      expect(move).toHaveBeenCalledTimes(when === 'before' ? 0 : when === 'during' ? 1 : 2)
       expect(reveal).not.toHaveBeenCalled()
     } finally {
       fallback.remove()

@@ -848,7 +848,7 @@ const unnamedViewTransitionIdsRows = {
 
 // Measured late streamed Suspense reveal fix, scoped to the exact inputs.
 const lateStreamRevealBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
-const lateStreamRevealFingerprint = 'be49b6d4609f0106e25a75f8dced5da8a86f72b2fb77467ac5308481f7cc2643'
+const lateStreamRevealFingerprint = '49990f25706576086e3b69e2048f49363f3bcd5cd9148843767539d3b8a29621'
 const lateStreamRevealInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
@@ -862,18 +862,18 @@ const lateStreamRevealInputs = [
 const lateStreamRevealRows = {
   'full:dom/client:react19': { min: 81, gzip: 27 },
   'full:dom/client:react18': { min: 81, gzip: 27, brotli: 19 },
-  'full:server/index:react19': { min: 173, gzip: 41, brotli: 49 },
-  'full:server/index:react18': { min: 173, gzip: 43, brotli: 48 },
+  'full:server/index:react19': { min: 175, gzip: 41, brotli: 45 },
+  'full:server/index:react18': { min: 175, gzip: 45, brotli: 51 },
   'full:client-total:react19': { min: 81, gzip: 30 },
   'full:client-total:react18': { min: 81, gzip: 28, brotli: 58 },
   'default:dom/client:react19': { min: 81, gzip: 28, brotli: 28 },
   'default:dom/client:react18': { min: 81, gzip: 28, brotli: 10 },
-  'default:server/index:react19': { min: 173, gzip: 41, brotli: 49 },
-  'default:server/index:react18': { min: 173, gzip: 43, brotli: 48 },
+  'default:server/index:react19': { min: 175, gzip: 41, brotli: 45 },
+  'default:server/index:react18': { min: 175, gzip: 45, brotli: 51 },
   'default:client-total:react19': { min: 81, gzip: 30, brotli: 20 },
   'default:client-total:react18': { min: 81, gzip: 29, brotli: 23 },
-  'nano:server/index:react19': { min: 173, gzip: 41, brotli: 49 },
-  'nano:server/index:react18': { min: 173, gzip: 43, brotli: 48 },
+  'nano:server/index:react19': { min: 175, gzip: 41, brotli: 45 },
+  'nano:server/index:react18': { min: 175, gzip: 45, brotli: 51 },
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {

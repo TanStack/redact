@@ -32,7 +32,7 @@ export const BOUNDARY_REVEAL_RUNTIME =
       `document.head.insertBefore(n,p?p.nextSibling:document.head.firstChild);` +
     `}` +
     `function load(n,e){return new Promise(function(y,x){n.onload=function(){e.p=null;y()};n.onerror=function(){e.p=null;x()}})}` +
-    `function move(s,b){var n;while(b.parentNode&&(n=s.firstChild)){b.before(n);if(s.firstChild===n)break}s.remove()}` +
+    `function move(s,b){for(var n of Array.from(s.childNodes))if(n.parentNode===s&&b.parentNode)b.before(n);s.remove()}` +
     `window.$RH=function(i,f){` +
       `var b=document.getElementById("B:"+i);if(!b){f();return}` +
       `c[i]=f;return function(){if(c[i]!==f)return;delete c[i];` +
