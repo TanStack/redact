@@ -89,20 +89,20 @@ describe('streaming hydration', () => {
     expect(container.querySelector('#x')?.textContent).toBe('hi')
   })
 
-  it('can cancel a reveal after its fallback wrapper was detached', () => {
+  it.each(['before', 'during'])('can cancel a reveal when its fallback is detached %s moving children', (when) => {
     const bindings: { $RH?: (id: number, reveal: () => void) => () => void; $RE_stop?: () => void } = {}
-    const fallback = installContainer('pending')
+    const fallback = installContainer('<i>pending</i><i>more</i>')
     fallback.id = 'B:99'
     new Function('window', 'document', BOUNDARY_REVEAL_RUNTIME)(bindings, document)
     try {
       const reveal = vi.fn()
       const cancel = bindings.$RH!(99, reveal)
-      fallback.remove()
-      const move = vi.spyOn(fallback, 'before').mockImplementation(() => {
-        throw new Error('Tried to move a child before a detached wrapper')
-      })
+      if (when === 'before') fallback.remove()
+      const move = vi.spyOn(fallback, 'before')
+        .mockImplementationOnce(() => { fallback.remove() })
+        .mockImplementation(() => { throw new Error('Move continued after the wrapper was detached') })
       expect(cancel).not.toThrow()
-      expect(move).not.toHaveBeenCalled()
+      expect(move).toHaveBeenCalledTimes(when === 'before' ? 0 : 1)
       expect(reveal).not.toHaveBeenCalled()
     } finally {
       fallback.remove()
