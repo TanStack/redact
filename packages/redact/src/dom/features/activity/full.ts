@@ -117,8 +117,11 @@ function syncDom(fiber: Fiber): void {
         queueMutation(() => {
             if (fiber.t === FiberTag.Text)
                 fiber.n!.nodeValue = '';
-            else
-                (fiber.n as HTMLElement).style.setProperty('display', 'none', 'important');
+            else {
+                // A form's field named "style" shadows form.style, as React allows.
+                const style = (fiber.n as HTMLElement).style;
+                style.setProperty ? style.setProperty('display', 'none', 'important') : style.display = 'none';
+            }
         });
     }
     else if (setRetainedFlag(fiber, 'ah', false)) {

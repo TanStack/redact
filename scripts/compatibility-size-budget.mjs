@@ -846,7 +846,35 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured cost of hiding a form whose field named "style" shadows form.style.
+const formStyleFieldBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const formStyleFieldFingerprint = '90882f7fc2883cd3418fca2b9a7c3d41c599d467696a9db4df1bdefa5bf736f6'
+const formStyleFieldInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/activity-form-style-field.md',
+]
+const formStyleFieldRows = {
+  'full:dom/client:react19': { min: 50, gzip: 9 },
+  'full:dom/client:react18': { min: 50, gzip: 9, brotli: 59 },
+  'full:client-total:react19': { min: 50, gzip: 13, brotli: 40 },
+  'full:client-total:react18': { min: 50, gzip: 13, brotli: 82 },
+  'default:dom/client:react19': { min: 50, gzip: 13, brotli: 7 },
+  'default:dom/client:react18': { min: 48, gzip: 12 },
+  'default:client-total:react19': { min: 50, gzip: 21, brotli: 2 },
+  'default:client-total:react18': { min: 50, gzip: 18, brotli: 47 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === formStyleFieldBase &&
+      fingerprintInputs(formStyleFieldInputs, new URL('../', import.meta.url)) === formStyleFieldFingerprint) {
+    return formStyleFieldRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
