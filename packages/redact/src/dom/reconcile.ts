@@ -185,7 +185,6 @@ function captureError(capture: RenderErrorCapture): void {
     if (process.env.NODE_ENV !== 'production')
         failRefreshBoundary(fiber);
     fiber.b = { ...fiber.b, error: capture };
-    scheduleUpdate(fiber);
 }
 const isIterable = (obj: any): boolean => (isFunction(obj[Symbol.iterator]));
 function flushRoot(root: FiberRoot): void {
@@ -339,7 +338,7 @@ function renderUpdates(root: FiberRoot, pending: Fiber[], update?: () => void): 
     pending.sort((a, b) => fiberDepth(a) - fiberDepth(b));
     update?.();
     let suspended: Set<Fiber> | undefined;
-    for (const fiber of pending) {
+    updates: for (const fiber of pending) {
         if (!fiber.g || fiber.u || fiber.pd)
             continue;
         // A failed ancestor attempt restored old child props. Retry that boundary
@@ -367,29 +366,43 @@ function renderUpdates(root: FiberRoot, pending: Fiber[], update?: () => void): 
             if (ancestor)
                 continue;
         }
-        const boundary = root.eb && findErrorBoundary(fiber);
-        const checkpoint = boundary || (root.sp && findSuspenseBoundary(fiber)) ? checkpointCommit(fiber) : -1;
-        try {
-            rerenderFiber(fiber, root);
-        }
-        catch (error) {
-            if (error instanceof RenderSuspenseCapture) {
-                rewindCommit(checkpoint);
-                error.b.b.u = true;
-                (suspended ||= new Set()).add(error.b);
-                scheduleUpdate(error.b);
-                continue;
+        // A suspended transition rewinds this work. Recover within the same
+        // attempt so a discarded capture cannot queue another immediate flush.
+        let target = fiber;
+        let capture: RenderErrorCapture | undefined;
+        for (;;) {
+            const checkpoint = (root.eb && findErrorBoundary(target)) || (root.sp && findSuspenseBoundary(target))
+                ? checkpointCommit(target) : -1;
+            if (capture) captureError(capture);
+            try {
+                rerenderFiber(target, root);
+                continue updates;
             }
-            if (error instanceof RenderErrorCapture) {
-                if (error.b.t === FiberTag.Root)
+            catch (error) {
+                if (error instanceof RenderSuspenseCapture) {
+                    rewindCommit(checkpoint);
+                    error.b.b.u = true;
+                    (suspended ||= new Set()).add(error.b);
+                    scheduleUpdate(error.b);
+                    continue updates;
+                }
+                if (error instanceof RenderErrorCapture) {
+                    if (error.b.t === FiberTag.Root)
+                        throw error;
+                    rewindCommit(checkpoint);
+                    if (transitionRender) {
+                        capture = error;
+                        target = error.b;
+                        continue;
+                    }
+                    captureError(error);
+                    scheduleUpdate(error.b);
+                    continue updates;
+                }
+                if (!recoverHydration(root, error))
                     throw error;
-                rewindCommit(checkpoint);
-                captureError(error);
-                continue;
+                return;
             }
-            if (!recoverHydration(root, error))
-                throw error;
-            break;
         }
     }
 }
@@ -508,6 +521,7 @@ export function handleErrorInRender(fiber: Fiber, err: any): void {
         if (currentCommit)
             throw capture;
         captureError(capture);
+        scheduleUpdate(boundary);
         return;
     }
     // Abort the prepared render. Its mutation/effect queues must not commit
@@ -526,6 +540,7 @@ export function handleCommitError(fiber: Fiber, error: unknown): void {
     const boundary = findErrorBoundary(fiber);
     if (boundary) {
         captureError(new RenderErrorCapture(boundary, error, fiber));
+        scheduleUpdate(boundary);
         return;
     }
     const root = findRoot(fiber);

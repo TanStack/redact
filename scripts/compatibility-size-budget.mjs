@@ -846,7 +846,45 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measured transition error recovery fix, scoped to the exact comparison inputs.
+const transitionErrorBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const transitionErrorFingerprint = 'e40f1daf3fecf3554b5ab2c71d8e54eb85fedf9893f94d46df05402fa512e665'
+const transitionErrorInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/fix-transition-error-suspense.md',
+]
+const transitionErrorRows = {
+  'full:dom/index:react19': { min: 86, gzip: 44, brotli: 16 },
+  'full:dom/index:react18': { min: 86, gzip: 43, brotli: 33 },
+  'full:dom/client:react19': { min: 84, gzip: 48, brotli: 53 },
+  'full:dom/client:react18': { min: 84, gzip: 48, brotli: 37 },
+  'full:client-total:react19': { min: 82, gzip: 43, brotli: 38 },
+  'full:client-total:react18': { min: 82, gzip: 44, brotli: 88 },
+  'default:dom/index:react19': { min: 83, gzip: 39 },
+  'default:dom/index:react18': { min: 83, gzip: 40 },
+  'default:dom/client:react19': { min: 81, gzip: 45, brotli: 38 },
+  'default:dom/client:react18': { min: 79, gzip: 44, brotli: 45 },
+  'default:client-total:react19': { min: 81, gzip: 49, brotli: 36 },
+  'default:client-total:react18': { min: 81, gzip: 44, brotli: 74 },
+  'nano:dom/index:react19': { min: 46, gzip: 15 },
+  'nano:dom/index:react18': { min: 46, gzip: 16 },
+  'nano:dom/client:react19': { min: 46, gzip: 18, brotli: 14 },
+  'nano:dom/client:react18': { min: 46, gzip: 17, brotli: 4 },
+  'nano:client-total:react19': { min: 46, gzip: 13, brotli: 45 },
+  'nano:client-total:react18': { min: 46, gzip: 11, brotli: 17 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === transitionErrorBase &&
+      fingerprintInputs(transitionErrorInputs, new URL('../', import.meta.url)) === transitionErrorFingerprint) {
+    return transitionErrorRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
