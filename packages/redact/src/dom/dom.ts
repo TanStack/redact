@@ -4,7 +4,10 @@ import { devToolsMetadata } from '../core/devtools';
 import { formActions } from './form-actions';
 import { attributeName, attributeValue } from '../core/attributes';
 import { isString } from "../core/functions";
-const SVG_NS = 'http://www.w3.org/2000/svg';
+// Chrome fires blur on a focused element just before removing it. React
+// does not dispatch that event to the removed element's onBlur handler.
+export const mutating = [0];
+export const SVG_NS = 'http://www.w3.org/2000/svg';
 const IDL_ATTRS = /^(value|checked|selected|disabled|multiple|muted|readonly)$/;
 export const isSvgElement = (el: Element): boolean => (el.namespaceURI === SVG_NS);
 export function setProp(el: Element, name: string, next: any, prev: any, isSvg: boolean): void {
@@ -42,7 +45,7 @@ export function setProp(el: Element, name: string, next: any, prev: any, isSvg: 
         }
         return;
     }
-    if (name === 'className' && !isSvg) {
+    if (name === 'className' && !isSvg && (next != null || el.localName.includes('-'))) {
         ;
         (el as HTMLElement).className = next == null ? '' : '' + next;
         return;
@@ -74,12 +77,14 @@ export function setProp(el: Element, name: string, next: any, prev: any, isSvg: 
     else el.setAttribute(attr, value);
 }
 function setStyleProperty(style: CSSStyleDeclaration, key: string, value: any): void {
+    if (value == null || typeof value === 'boolean')
+        value = '';
     if (key[0] === '-') {
-        style.setProperty(key, value == null ? '' : '' + value);
+        style.setProperty(key, '' + value);
     }
     else {
         ;
-        (style as any)[key] = value == null || value === '' ? ''
+        (style as any)[key] = value === '' ? ''
             : value + (typeof value === 'number' && !UNITLESS_STYLE.test(key) ? 'px' : '');
     }
 }
@@ -132,6 +137,8 @@ function setEventHandler(el: Element, name: string, next: any): void {
         return;
     if (!existing) {
         const entry = ((e: Event) => {
+            if (mutating[0] && (name === 'onBlur' || name === 'onBlurCapture'))
+                return;
             if (events.length > 1) {
                 const value = (el as HTMLInputElement).value;
                 if (e.type === 'change' && (el as any).__v === value)
@@ -165,7 +172,7 @@ export interface SyntheticEvent extends Event {
     persist(): void;
     currentTarget: EventTarget & Element;
 }
-export function createHostNode(type: string, isSvg: boolean, owner: Document = document): Element {
+export function createHostNode(type: string, isSvg: boolean, owner: Document): Element {
     if (isSvg || type === 'svg') {
         return owner.createElementNS(SVG_NS, type);
     }

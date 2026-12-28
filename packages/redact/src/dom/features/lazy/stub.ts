@@ -12,6 +12,7 @@ function renderLazyStub(fiber: Fiber): void {
         resolved = _init(_payload);
     }
     catch (thrown: any) {
+        fiber.g = false;
         if (isThenable(thrown)) {
             handleSuspended(fiber, thrown);
             return;

@@ -120,7 +120,7 @@ Each entry: `symbol — tier — rationale / notes`
 | `hydrateRoot` | real | With event replay + per-boundary hydration + mismatch recovery |
 
 Root options we support:
-- `onRecoverableError` — called for hydration mismatches
+- `onRecoverableError`, called when hydration recovers from a text, structural or raw HTML mismatch. Ordinary attribute differences retain the server DOM and attribute values, warn in development and do not call this handler. Head and document shell recovery retain their existing behavior.
 - `onCaughtError` / `onUncaughtError` — called for error boundaries
 - `identifierPrefix` — prefix for useId
 - `nonce` — for inline scripts

@@ -1,6 +1,6 @@
 import { walkRetained } from './walk';
 import { isFunction } from '../core/functions';
-import { setProp } from './dom';
+import { mutating, setProp } from './dom';
 export interface CommitPlan {
     q: any[][]; // Before-mutation, mutation, effect, rollback, failure, and placement queues.
     c: number[][]; // Queue lengths saved at each rollback checkpoint.
@@ -91,9 +91,10 @@ export function commitMutation(plan: CommitPlan): void {
     if (plan.m)
         return;
     plan.m = true;
-    const previous = activeCommit;
+    const previous = activeCommit, previousMutating = mutating[0]!;
     activeCommit = plan;
     try {
+        mutating[0] = 1;
         const mutations = plan.q[1]!;
         for (let index = 0; index < mutations.length; index++) {
             const work = mutations[index];
@@ -103,11 +104,13 @@ export function commitMutation(plan: CommitPlan): void {
                 mutations[++index].data = work;
         }
         placementHook?.(plan.q[5]!);
+        mutating[0] = previousMutating;
         for (const work of plan.q[2]!)
             work();
     }
     finally {
         activeCommit = previous;
+        mutating[0] = previousMutating;
         clearCommit(plan);
     }
 }

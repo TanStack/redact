@@ -492,7 +492,409 @@ const customPropertySsrRows = {
   'nano:server/index:react18': { min: 8, gzip: 3, brotli: 4 },
 }
 
+// Measured under the 2026-12-24 small bug-fix rule for #144 on this base.
+const netZeroStoreBase = '01ca7a4d7c80055132de5a75b5bb1aecca7ed327'
+const netZeroStoreFingerprint = 'dbf81bfe63bec1f88f19bd3b1cc11cfa4f5a08618105bb713278c9a15d0353c5'
+const netZeroStoreInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/fix-external-store-net-zero-loop.md',
+]
+const netZeroStoreRows = {
+  'full:dom/index:react19': { min: 40, gzip: 17, brotli: 58 },
+  'full:dom/index:react18': { min: 40, gzip: 19 },
+  'full:dom/client:react19': { min: 40, gzip: 22, brotli: 28 },
+  'full:dom/client:react18': { min: 40, gzip: 21, brotli: 30 },
+  'full:client-total:react19': { min: 40, gzip: 23, brotli: 9 },
+  'full:client-total:react18': { min: 40, gzip: 21, brotli: 19 },
+  'default:dom/index:react19': { min: 39, gzip: 26, brotli: 19 },
+  'default:dom/index:react18': { min: 39, gzip: 26, brotli: 51 },
+  'default:dom/client:react19': { min: 40, gzip: 25, brotli: 22 },
+  'default:dom/client:react18': { min: 40, gzip: 29, brotli: 30 },
+  'default:client-total:react19': { min: 40, gzip: 20, brotli: 33 },
+  'default:client-total:react18': { min: 40, gzip: 22, brotli: 75 },
+  'nano:dom/index:react19': { min: 39, gzip: 20, brotli: 16 },
+  'nano:dom/index:react18': { min: 39, gzip: 20, brotli: 17 },
+  'nano:dom/client:react19': { min: 39, gzip: 20, brotli: 25 },
+  'nano:dom/client:react18': { min: 39, gzip: 21, brotli: 30 },
+  'nano:client-total:react19': { min: 39, gzip: 21, brotli: 13 },
+  'nano:client-total:react18': { min: 39, gzip: 20 },
+}
+
+// Measured under the 2026-12-24 small bug-fix rule for #153 on this base.
+const deferredObjectBase = '44132b6f9b293690579f481b98fcd8e9f63cf4df'
+const deferredObjectFingerprint = '423f72eb67b7754daf8ed3ea47ebd2de9768c2c6a9aec90560aa013215923596'
+const deferredObjectInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/fix-deferred-render-object-loop.md',
+]
+const deferredObjectRows = {
+  'full:dom/index:react19': { min: 12, gzip: 10, brotli: 10 },
+  'full:dom/index:react18': { min: 12, gzip: 8 },
+  'full:dom/client:react19': { min: 12, gzip: 7, brotli: 12 },
+  'full:dom/client:react18': { min: 12, gzip: 8, brotli: 3 },
+  'full:client-total:react19': { min: 12, gzip: 10, brotli: 23 },
+  'full:client-total:react18': { min: 12, gzip: 8 },
+  'default:dom/index:react19': { min: 12, gzip: 6, brotli: 4 },
+  'default:dom/index:react18': { min: 12, gzip: 6 },
+  'default:dom/client:react19': { min: 12, gzip: 8, brotli: 5 },
+  'default:dom/client:react18': { min: 12, gzip: 9, brotli: 8 },
+  'default:client-total:react19': { min: 12, gzip: 7, brotli: 1 },
+  'default:client-total:react18': { min: 12, gzip: 8 },
+}
+
+// Measured under the 2026-12-24 small bug-fix rule for owner document node creation on this base.
+const ownerDocumentBase = 'f0725c50b96bd397da5df1277da794b79533c98a'
+const ownerDocumentFingerprint = 'fa07c3e161c6e54185390638018e0b0df6b974ae237890181730cddab89fcedb'
+const ownerDocumentInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/create-nodes-in-owner-document.md',
+]
+const ownerDocumentRows = {
+  'full:dom/index:react19': { min: 22, gzip: 2, brotli: 2 },
+  'full:dom/index:react18': { min: 22, gzip: 1, brotli: 17 },
+  'full:dom/client:react19': { min: 22, gzip: 5 },
+  'full:dom/client:react18': { min: 22, gzip: 5, brotli: 7 },
+  'full:client-total:react19': { min: 22, gzip: 8 },
+  'full:client-total:react18': { min: 22, gzip: 10 },
+  'default:dom/index:react19': { min: 22, gzip: 3, brotli: 33 },
+  'default:dom/index:react18': { min: 22, gzip: 3, brotli: 48 },
+  'default:dom/client:react19': { min: 22, gzip: 4, brotli: 17 },
+  'default:dom/client:react18': { min: 22, gzip: 4, brotli: 24 },
+  'default:client-total:react19': { min: 22, gzip: 5, brotli: 7 },
+  'default:client-total:react18': { min: 22, gzip: 6 },
+  'nano:dom/index:react19': { min: 22, gzip: 6 },
+  'nano:dom/index:react18': { min: 22, gzip: 6, brotli: 5 },
+  'nano:dom/client:react19': { min: 22, gzip: 3, brotli: 12 },
+  'nano:dom/client:react18': { min: 22, gzip: 3 },
+  'nano:client-total:react19': { min: 22, gzip: 8, brotli: 40 },
+  'nano:client-total:react18': { min: 22, gzip: 7, brotli: 13 },
+}
+
+// Measured under the 2026-12-24 small bug-fix rule for #196 on this base.
+const hydrationAttributeBase = '729d62ffd8746490f42057e239fa958cd5749b1b'
+const hydrationAttributeFingerprint = 'bd2336853e38ab615ea3d73adcfe2f93c6efcc4efb6dc8fdad6505848cbd0398'
+const hydrationAttributeInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/retain-hydration-attributes.md',
+]
+const hydrationAttributeRows = {
+  'full:dom/index:react19': { min: 204, gzip: 42, brotli: 45 },
+  'full:dom/index:react18': { min: 204, gzip: 44, brotli: 21 },
+  'full:dom/client:react19': { min: 204, gzip: 40, brotli: 47 },
+  'full:dom/client:react18': { min: 204, gzip: 39, brotli: 39 },
+  'full:client-total:react19': { min: 204, gzip: 47 },
+  'full:client-total:react18': { min: 204, gzip: 47, brotli: 109 },
+  'default:dom/index:react19': { min: 204, gzip: 38, brotli: 12 },
+  'default:dom/index:react18': { min: 204, gzip: 38, brotli: 15 },
+  'default:dom/client:react19': { min: 204, gzip: 43, brotli: 27 },
+  'default:dom/client:react18': { min: 204, gzip: 43, brotli: 9 },
+  'default:client-total:react19': { min: 204, gzip: 54, brotli: 36 },
+  'default:client-total:react18': { min: 204, gzip: 51, brotli: 64 },
+}
+
+// Measures hiding portal elements when their Suspense boundary suspends again.
+const suspendedPortalBase = '7053a6a6f39eafc6fe810a97d47d642a2c1667c3'
+const suspendedPortalFingerprint = '2f571dbc27549a38aa554077d7ff12f6796d5c3829d93b86bb289030c302ba5a'
+const suspendedPortalInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/hide-suspended-portals.md',
+]
+const suspendedPortalRows = {
+  'full:dom/client:react19': { min: 142, gzip: 53, brotli: 53 },
+  'full:dom/client:react18': { min: 142, gzip: 53, brotli: 31 },
+  'full:client-total:react19': { min: 142, gzip: 54, brotli: 61 },
+  'full:client-total:react18': { min: 142, gzip: 55, brotli: 9 },
+  'default:dom/client:react19': { min: 142, gzip: 53, brotli: 45 },
+  'default:dom/client:react18': { min: 142, gzip: 52, brotli: 91 },
+  'default:client-total:react19': { min: 142, gzip: 56, brotli: 49 },
+  'default:client-total:react18': { min: 142, gzip: 56, brotli: 32 },
+}
+
+// Measures omitting empty server style attributes.
+const emptyStyleSsrBase = '4200bc8d24a3882066df3824fc9703769c72378e'
+const emptyStyleSsrFingerprint = 'cbbfc0db39c0b1b4f2b72b484ed5c04f113431301969beba203bb116b7caacc1'
+const emptyStyleSsrInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/ssr-empty-style.md',
+]
+const emptyStyleSsrRows = {
+  'full:dom/index:react19': { min: 19, gzip: 9, brotli: 15 },
+  'full:dom/index:react18': { min: 19, gzip: 9, brotli: 48 },
+  'full:dom/client:react19': { min: 19, gzip: 10 },
+  'full:dom/client:react18': { min: 19, gzip: 11, brotli: 11 },
+  'full:server/index:react19': { min: 72, gzip: 20, brotli: 27 },
+  'full:server/index:react18': { min: 72, gzip: 18, brotli: 29 },
+  'full:client-total:react19': { min: 19, gzip: 5, brotli: 47 },
+  'full:client-total:react18': { min: 19, gzip: 5, brotli: 7 },
+  'default:dom/index:react19': { min: 19, gzip: 7, brotli: 10 },
+  'default:dom/index:react18': { min: 19, gzip: 7 },
+  'default:dom/client:react19': { min: 19, gzip: 6, brotli: 10 },
+  'default:dom/client:react18': { min: 19, gzip: 7, brotli: 17 },
+  'default:server/index:react19': { min: 72, gzip: 20, brotli: 27 },
+  'default:server/index:react18': { min: 72, gzip: 18, brotli: 29 },
+  'default:client-total:react19': { min: 19, gzip: 5 },
+  'default:client-total:react18': { min: 19, gzip: 4, brotli: 1 },
+  'nano:dom/index:react19': { min: 19, gzip: 6, brotli: 14 },
+  'nano:dom/index:react18': { min: 19, gzip: 6, brotli: 9 },
+  'nano:dom/client:react19': { min: 19, gzip: 8 },
+  'nano:dom/client:react18': { min: 19, gzip: 7, brotli: 11 },
+  'nano:server/index:react19': { min: 72, gzip: 20, brotli: 27 },
+  'nano:server/index:react18': { min: 72, gzip: 18, brotli: 29 },
+  'nano:client-total:react19': { min: 19, gzip: 5 },
+  'nano:client-total:react18': { min: 19, gzip: 5, brotli: 13 },
+}
+
+// Measured lazy memo correctness fix, scoped to the exact comparison inputs.
+const lazyMemoBase = 'ba9fc52c5a89fbf8dd0797a365f36ce790ac3bed'
+const lazyMemoFingerprint = 'e56cc8736214c903c5a1dc08ef16099e1b95e725c46dff72d9357d4935c24f15'
+const lazyMemoInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/lazy-memo-pending.md',
+]
+const lazyMemoRows = {
+  'full:dom/index:react19': { min: 10, gzip: 1, brotli: 12 },
+  'full:dom/index:react18': { min: 10, gzip: 1, brotli: 29 },
+  'full:dom/client:react19': { min: 17, gzip: 8, brotli: 10 },
+  'full:dom/client:react18': { min: 17, gzip: 6, brotli: 3 },
+  'full:client-total:react19': { min: 17, gzip: 7 },
+  'full:client-total:react18': { min: 17, gzip: 6, brotli: 13 },
+  'default:dom/index:react19': { min: 10, gzip: 3 },
+  'default:dom/index:react18': { min: 10, gzip: 3, brotli: 5 },
+  'default:dom/client:react19': { min: 17, gzip: 8, brotli: 32 },
+  'default:dom/client:react18': { min: 17, gzip: 8 },
+  'default:client-total:react19': { min: 17, gzip: 5, brotli: 19 },
+  'default:client-total:react18': { min: 17, gzip: 9, brotli: 10 },
+  'nano:dom/index:react19': { min: 10, gzip: 3, brotli: 7 },
+  'nano:dom/index:react18': { min: 10, gzip: 3, brotli: 1 },
+  'nano:dom/client:react19': { min: 17, gzip: 6, brotli: 10 },
+  'nano:dom/client:react18': { min: 17, gzip: 6, brotli: 2 },
+  'nano:client-total:react19': { min: 17, gzip: 5, brotli: 16 },
+  'nano:client-total:react18': { min: 17, gzip: 5 },
+}
+
+// Measured nullish className correctness fix, scoped to the exact comparison inputs.
+const nullishClassNameBase = '48ed8d8f8488dc717c4b6c06781644577f1b66f2'
+const nullishClassNameFingerprint = '329c59590909c90273e66ee445d0b8d78697ffc2af2e4dc4494ad7234e24d5ab'
+const nullishClassNameInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/nullish-classname-attribute.md',
+]
+const nullishClassNameRows = {
+  'full:dom/index:react19': { min: 38, gzip: 13, brotli: 13 },
+  'full:dom/index:react18': { min: 38, gzip: 13 },
+  'full:dom/client:react19': { min: 38, gzip: 17, brotli: 15 },
+  'full:dom/client:react18': { min: 38, gzip: 15, brotli: 69 },
+  'full:client-total:react19': { min: 38, gzip: 13, brotli: 37 },
+  'full:client-total:react18': { min: 38, gzip: 14, brotli: 44 },
+  'default:dom/index:react19': { min: 38, gzip: 13, brotli: 14 },
+  'default:dom/index:react18': { min: 38, gzip: 12, brotli: 25 },
+  'default:dom/client:react19': { min: 38, gzip: 15 },
+  'default:dom/client:react18': { min: 38, gzip: 14, brotli: 8 },
+  'default:client-total:react19': { min: 38, gzip: 14, brotli: 7 },
+  'default:client-total:react18': { min: 38, gzip: 13 },
+  'nano:dom/index:react19': { min: 38, gzip: 12, brotli: 4 },
+  'nano:dom/index:react18': { min: 38, gzip: 12, brotli: 52 },
+  'nano:dom/client:react19': { min: 38, gzip: 12, brotli: 23 },
+  'nano:dom/client:react18': { min: 38, gzip: 12, brotli: 20 },
+  'nano:client-total:react19': { min: 38, gzip: 12 },
+  'nano:client-total:react18': { min: 38, gzip: 13, brotli: 17 },
+}
+
+// Measured foreignObject HTML namespace correctness fix, scoped to the exact comparison inputs.
+const foreignObjectBase = 'f3b2009b3f379f6fa0c07478d11ac6e2485bd0f5'
+const foreignObjectFingerprint = '20dbd3cbe6ef94cf05f5fdfce45de5616ea24c2da0bdb9ec9c34a57dfed7485f'
+const foreignObjectInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/html-in-svg-foreign-object.md',
+]
+const foreignObjectRows = {
+  'full:dom/index:react19': { min: 5, gzip: 10 },
+  'full:dom/index:react18': { min: 5, gzip: 10, brotli: 16 },
+  'full:dom/client:react19': { min: 5, gzip: 15, brotli: 68 },
+  'full:dom/client:react18': { min: 5, gzip: 15, brotli: 19 },
+  'full:client-total:react19': { min: 5, gzip: 14, brotli: 18 },
+  'full:client-total:react18': { min: 5, gzip: 6 },
+  'default:dom/index:react19': { min: 5, gzip: 6, brotli: 23 },
+  'default:dom/index:react18': { min: 5, gzip: 7, brotli: 12 },
+  'default:dom/client:react19': { min: 5, gzip: 13, brotli: 10 },
+  'default:dom/client:react18': { min: 5, gzip: 13, brotli: 22 },
+  'default:client-total:react19': { min: 5, gzip: 14, brotli: 67 },
+  'default:client-total:react18': { min: 5, gzip: 5, brotli: 74 },
+  'nano:dom/index:react19': { min: 5, gzip: 4, brotli: 2 },
+  'nano:dom/index:react18': { min: 5, gzip: 4 },
+  'nano:dom/client:react19': { min: 5, gzip: 2, brotli: 8 },
+  'nano:dom/client:react18': { min: 5, gzip: 2, brotli: 11 },
+  'nano:client-total:react19': { min: 5, gzip: 11, brotli: 28 },
+  'nano:client-total:react18': { min: 5, gzip: 11, brotli: 22 },
+}
+
+// Measured DOM commit event correctness fix, scoped to the exact comparison inputs.
+const commitEventBase = '0b57aed9354dca724ac1a245a36624cf0216a0fb'
+const commitEventFingerprint = '24c0af61a0c0a94ca938d66887ac2933458eca747f786f6a7a507c9be448ed80'
+const commitEventInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/skip-events-during-commit.md',
+]
+const commitEventRows = {
+  'full:dom/index:react19': { min: 92, gzip: 30, brotli: 73 },
+  'full:dom/index:react18': { min: 92, gzip: 29, brotli: 28 },
+  'full:dom/client:react19': { min: 92, gzip: 41, brotli: 25 },
+  'full:dom/client:react18': { min: 92, gzip: 42 },
+  'full:client-total:react19': { min: 92, gzip: 40 },
+  'full:client-total:react18': { min: 92, gzip: 36, brotli: 49 },
+  'default:dom/index:react19': { min: 92, gzip: 38, brotli: 29 },
+  'default:dom/index:react18': { min: 92, gzip: 38, brotli: 6 },
+  'default:dom/client:react19': { min: 94, gzip: 41, brotli: 70 },
+  'default:dom/client:react18': { min: 94, gzip: 41, brotli: 13 },
+  'default:client-total:react19': { min: 92, gzip: 31, brotli: 49 },
+  'default:client-total:react18': { min: 92, gzip: 38 },
+  'nano:dom/index:react19': { min: 91, gzip: 28, brotli: 89 },
+  'nano:dom/index:react18': { min: 91, gzip: 28, brotli: 60 },
+  'nano:dom/client:react19': { min: 91, gzip: 44, brotli: 35 },
+  'nano:dom/client:react18': { min: 91, gzip: 45, brotli: 37 },
+  'nano:client-total:react19': { min: 92, gzip: 32, brotli: 39 },
+  'nano:client-total:react18': { min: 92, gzip: 39, brotli: 23 },
+}
+
+// Measured unnamed ViewTransition hydration ID correctness fix, scoped to the exact comparison inputs.
+const unnamedViewTransitionIdsBase = '409eb44922b133954e949cbbb98ef34aaf029f88'
+const unnamedViewTransitionIdsFingerprint = '0b3568d192da5f48e2d8deabc354a68b65a70c81749fa4ffb821892f8c125d15'
+const unnamedViewTransitionIdsInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/keep-unnamed-view-transition-ids.md',
+]
+const unnamedViewTransitionIdsRows = {
+  'full:dom/index:react19': { min: 71, gzip: 29, brotli: 29 },
+  'full:dom/index:react18': { min: 71, gzip: 29, brotli: 14 },
+  'full:dom/client:react19': { min: 77, gzip: 17, brotli: 18 },
+  'full:dom/client:react18': { min: 77, gzip: 19, brotli: 28 },
+  'full:client-total:react19': { min: 71, gzip: 25, brotli: 48 },
+  'full:client-total:react18': { min: 71, gzip: 28, brotli: 14 },
+  'default:dom/index:react19': { min: 71, gzip: 38, brotli: 78 },
+  'default:dom/index:react18': { min: 71, gzip: 37, brotli: 70 },
+  'default:dom/client:react19': { min: 77, gzip: 34 },
+  'default:dom/client:react18': { min: 77, gzip: 29, brotli: 42 },
+  'default:client-total:react19': { min: 71, gzip: 22 },
+  'default:client-total:react18': { min: 71, gzip: 25, brotli: 18 },
+  'nano:dom/client:react19': { min: 6, gzip: 2, brotli: 1 },
+  'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === unnamedViewTransitionIdsBase &&
+      fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
+    return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === commitEventBase &&
+      fingerprintInputs(commitEventInputs, new URL('../', import.meta.url)) === commitEventFingerprint) {
+    return commitEventRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === foreignObjectBase &&
+      fingerprintInputs(foreignObjectInputs, new URL('../', import.meta.url)) === foreignObjectFingerprint) {
+    return foreignObjectRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === nullishClassNameBase &&
+      fingerprintInputs(nullishClassNameInputs, new URL('../', import.meta.url)) === nullishClassNameFingerprint) {
+    return nullishClassNameRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === lazyMemoBase &&
+      fingerprintInputs(lazyMemoInputs, new URL('../', import.meta.url)) === lazyMemoFingerprint) {
+    return lazyMemoRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === emptyStyleSsrBase &&
+      fingerprintInputs(emptyStyleSsrInputs, new URL('../', import.meta.url)) === emptyStyleSsrFingerprint) {
+    return emptyStyleSsrRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === suspendedPortalBase &&
+      fingerprintInputs(suspendedPortalInputs, new URL('../', import.meta.url)) === suspendedPortalFingerprint) {
+    return suspendedPortalRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === hydrationAttributeBase &&
+      fingerprintInputs(hydrationAttributeInputs, new URL('../', import.meta.url)) === hydrationAttributeFingerprint) {
+    const limits = hydrationAttributeRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
+  if (base === ownerDocumentBase &&
+      fingerprintInputs(ownerDocumentInputs, new URL('../', import.meta.url)) === ownerDocumentFingerprint) {
+    const limits = ownerDocumentRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
+  if (base === deferredObjectBase &&
+      fingerprintInputs(deferredObjectInputs, new URL('../', import.meta.url)) === deferredObjectFingerprint) {
+    const limits = deferredObjectRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
+  if (base === netZeroStoreBase &&
+      fingerprintInputs(netZeroStoreInputs, new URL('../', import.meta.url)) === netZeroStoreFingerprint) {
+    const limits = netZeroStoreRows[[row.profile, row.entry, row.target].join(':')]
+    return limits && Object.hasOwn(limits, metric) ? limits[metric] : 0
+  }
   if (base === customPropertySsrBase &&
       fingerprintInputs(customPropertySsrInputs, new URL('../', import.meta.url)) === customPropertySsrFingerprint) {
     const limits = customPropertySsrRows[[row.profile, row.entry, row.target].join(':')]

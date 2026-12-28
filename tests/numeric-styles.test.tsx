@@ -19,3 +19,19 @@ it('keeps layout and SVG numbers unitless while adding units to lengths', () => 
   expect(path.style.strokeOpacity).toBe('0.5')
   root.unmount()
 })
+
+it('clears boolean style values like React', () => {
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  root.render(<div style={{ display: 'none', '--enabled': 'yes' } as any} />)
+  const style = (container.firstElementChild as HTMLElement).style
+  expect(style.display).toBe('none')
+  expect(style.getPropertyValue('--enabled')).toBe('yes')
+  root.render(<div style={{ display: true, '--enabled': true } as any} />)
+  expect(style.display).toBe('')
+  expect(style.getPropertyValue('--enabled')).toBe('')
+  root.render(<div style={{ display: false, '--enabled': false, '--initial': true } as any} />)
+  expect(style.display).toBe('')
+  expect(style.getPropertyValue('--initial')).toBe('')
+  root.unmount()
+})

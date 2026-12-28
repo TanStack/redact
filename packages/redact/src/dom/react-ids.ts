@@ -1,3 +1,4 @@
+import { REACT_VIEW_TRANSITION_TYPE } from '../react';
 import type { Fiber, FiberRoot } from '../core';
 // React SSR encodes the original child slots, including empty slots, into IDs.
 // Keep this opt-in so existing Redact SSR IDs remain compatible across upgrades.
@@ -14,7 +15,7 @@ export function assignReactIds(parent: Fiber, children: object): void {
     if (!paths)
         return;
     let base = parent.it ?? 1n;
-    if (parent.im)
+    if (parent.im || parent.type === REACT_VIEW_TRANSITION_TYPE && (parent.v?.name ?? 'auto') === 'auto')
         base = forkId(base, 1, 0);
     const bit = leadingBit(base);
     let index = 0;

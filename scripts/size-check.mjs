@@ -73,11 +73,121 @@ const HYDRATION_MISMATCH_SIZE_ALLOWANCE = {
   'client total (default Vite)': [0, 1],
 }
 
+// Measured #144 net-zero store update cost, [source, built].
+const NET_ZERO_STORE_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [22, 27],
+  'redact/dom-client (viewTransitions=stub)': [12, 20],
+}
+
+// Measured #153 deferred render-object loop cost, [source, built].
+const DEFERRED_OBJECT_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [11, 9],
+  'redact/dom-client (activity=stub)': [2, 0],
+  'redact/dom-client (viewTransitions=stub)': [11, 10],
+}
+
+// Measured hydration attribute retention cost, [source, built].
+const HYDRATION_ATTRIBUTE_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [35, 45],
+  'redact/dom-client (activity=stub)': [41, 44],
+  'redact/dom-client (viewTransitions=stub)': [38, 47],
+}
+
+// Measured owner document node creation cost, [source, built].
+const OWNER_DOCUMENT_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [1, 2],
+  'redact/dom-client (activity=stub)': [2, 1],
+  'redact/dom-client (viewTransitions=stub)': [2, 4],
+}
+
+// Measured suspended portal visibility cost, [source, built].
+const SUSPENDED_PORTAL_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [44, 38],
+  'redact/dom-client (activity=stub)': [22, 20],
+  'redact/dom-client (fragmentRefs=stub)': [5, 0],
+  'redact/dom-client (viewTransitions=stub)': [42, 42],
+  'redact/dom-client (context=stub)': [12, 0],
+}
+
+// Measured empty SSR style cost, [source, built].
+const EMPTY_STYLE_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [4, 6],
+  'redact/dom-client (activity=stub)': [11, 8],
+  'redact/dom-client (fragmentRefs=stub)': [12, 11],
+  'redact/dom-client (viewTransitions=stub)': [10, 10],
+  'redact/dom-client (context=stub)': [10, 6],
+  'redact/server': [13, 9],
+}
+
+// Measured lazy memo cost, [source, built].
+const LAZY_MEMO_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [6, 4],
+  'redact/dom-client (activity=stub)': [3, 6],
+  'redact/dom-client (fragmentRefs=stub)': [5, 5],
+  'redact/dom-client (viewTransitions=stub)': [7, 7],
+  'redact/dom-client (context=stub)': [5, 4],
+}
+
+// Measured nullish className cost, [source, built].
+const NULLISH_CLASS_NAME_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [14, 14],
+  'redact/dom-client (activity=stub)': [18, 13],
+  'redact/dom-client (fragmentRefs=stub)': [15, 14],
+  'redact/dom-client (viewTransitions=stub)': [15, 14],
+  'redact/dom-client (context=stub)': [15, 14],
+  'redact/dom-client (nano)': [13, 14],
+}
+
+// Measured foreignObject HTML namespace cost, [source, built].
+const FOREIGN_OBJECT_SIZE_ALLOWANCE = {
+  'client total (default Vite)': [5, 6],
+  'redact/dom-client (activity=stub)': [14, 5],
+  'redact/dom-client (fragmentRefs=stub)': [10, 9],
+  'redact/dom-client (viewTransitions=stub)': [13, 15],
+  'redact/dom-client (portal=stub)': [8, 0],
+  'redact/dom-client (context=stub)': [21, 20],
+  'redact/dom-client (forwardRef=stub)': [15, 2],
+  'redact/dom-client (nano)': [11, 2],
+}
+
+// Measured DOM commit event cost, [source, built].
+const COMMIT_EVENT_SIZE_ALLOWANCE = {
+  'redact/dom-client': [27, 14],
+  'client total': [37, 37],
+  'client total (default Vite)': [40, 31],
+  'redact/dom-client (activity=stub)': [25, 38],
+  'redact/dom-client (fragmentRefs=stub)': [49, 46],
+  'redact/dom-client (viewTransitions=stub)': [40, 34],
+  'redact/dom-client (portal=stub)': [40, 33],
+  'redact/dom-client (context=stub)': [13, 32],
+  'redact/dom-client (memo=stub)': [29, 26],
+  'redact/dom-client (forwardRef=stub)': [44, 46],
+  'redact/dom-client (lazy=stub)': [18, 15],
+  'redact/dom-client (nano)': [30, 40],
+}
+
+// Measured unnamed ViewTransition hydration ID cost, [source, built].
+const UNNAMED_VIEW_TRANSITION_IDS_SIZE_ALLOWANCE = {
+  'redact/dom-client': [33, 28],
+  'client total': [23, 20],
+  'client total (default Vite)': [10, 26],
+  'redact/dom-client (activity=stub)': [29, 28],
+  'redact/dom-client (fragmentRefs=stub)': [14, 16],
+  'redact/dom-client (viewTransitions=stub)': [21, 28],
+  'redact/dom-client (portal=stub)': [33, 32],
+  'redact/dom-client (context=stub)': [33, 23],
+  'redact/dom-client (memo=stub)': [27, 20],
+  'redact/dom-client (forwardRef=stub)': [33, 20],
+  'redact/dom-client (lazy=stub)': [30, 21],
+  'redact/dom-client (nano)': [1, 2],
+}
+
 let failed = false
 for (const tree of ['src', 'dist']) {
   for (const row of await measureSizes(tree)) {
     const baseBudget = BUDGETS[row.name]
-    const budget = baseBudget === undefined ? undefined : baseBudget + (HYDRATION_MISMATCH_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (WAITING_SUSPENSE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (STORE_HYDRATION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ROOT_TRANSITION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (QUEUE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0)
+    const netZeroStoreAllowance = NET_ZERO_STORE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0
+    const budget = baseBudget === undefined ? undefined : baseBudget + netZeroStoreAllowance + (UNNAMED_VIEW_TRANSITION_IDS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (COMMIT_EVENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (FOREIGN_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (NULLISH_CLASS_NAME_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (LAZY_MEMO_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (SUSPENDED_PORTAL_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (EMPTY_STYLE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_ATTRIBUTE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (OWNER_DOCUMENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (DEFERRED_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_MISMATCH_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (WAITING_SUSPENSE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (STORE_HYDRATION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ROOT_TRANSITION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (QUEUE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0)
     const ok = budget !== undefined && row.gz <= budget
     failed ||= !ok
     console.log(`${ok ? 'PASS' : 'FAIL'} ${tree} ${row.name}: ${row.gz} B gzip, budget ${budget ?? 'missing'}`)

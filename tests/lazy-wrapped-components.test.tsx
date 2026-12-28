@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { act, Component, createRef, forwardRef, lazy, memo, Suspense, use, useState } from 'react'
+import { act, Component, createRef, forwardRef, lazy, memo, Suspense, use, useState, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 
 it('resolves lazy memo/ref wrappers and preserves their ref and state', async () => {
@@ -148,4 +148,42 @@ it('preserves state when a lazy component and its resolved type replace each oth
     expect(container.querySelector('button')).toBe(button)
     expect(button.textContent).toBe('again:1')
   } finally { await act(() => root.unmount()) }
+})
+
+it('updates a lazy memo child and its parent from the same external store', async () => {
+  const container = document.createElement('div')
+  const root = createRoot(container)
+  let isOpen = false
+  const listeners = new Set<() => void>()
+  function subscribe(listener: () => void) {
+    listeners.add(listener)
+    return () => { listeners.delete(listener) }
+  }
+  const getSnapshot = () => isOpen
+  const Panel = lazy(async () => ({
+    default: memo(function PanelContents() {
+      return <span>{String(useSyncExternalStore(subscribe, getSnapshot))}</span>
+    }),
+  }))
+  function Layout() {
+    const open = useSyncExternalStore(subscribe, getSnapshot)
+    return <div title={String(open)}><Suspense fallback="Loading"><Panel /></Suspense></div>
+  }
+
+  try {
+    await act(async () => root.render(<Layout />))
+    const layout = container.firstElementChild
+    expect(layout?.getAttribute('title')).toBe('false')
+    expect(layout?.textContent).toBe('false')
+
+    await act(() => {
+      isOpen = true
+      listeners.forEach(listener => listener())
+    })
+
+    expect(layout?.getAttribute('title')).toBe('true')
+    expect(layout?.textContent).toBe('true')
+  } finally {
+    await act(() => root.unmount())
+  }
 })

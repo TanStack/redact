@@ -12,15 +12,26 @@ const editsPerModule: Record<string, number> = {
   'server/walk': 1,
 }
 
-export function adaptReact18(code: string, id: string, module: string, version: string, parse: (code: string) => any) {
-  const expected = editsPerModule[module]
+export function adaptReact18(code: string, id: string, module: string, version: string, parse: (code: string) => any, useNativeServerIds = false) {
+  const isReact18 = version.startsWith('18.')
+  const useGuillemets = version.startsWith('19.1.')
+  const adaptIdentifierFormat = useNativeServerIds && module === 'dom/react-ids'
+    && (isReact18 || version.startsWith('19.0.') || useGuillemets)
+  const expected = adaptIdentifierFormat ? 6 : isReact18 ? editsPerModule[module] : undefined
   if (!expected) return null
   const output = new MagicString(code)
   let edits = 0
-  function visit(node: any): void {
+  function visit(node: any, parent?: any): void {
     if (!node || typeof node !== 'object') return
     let replacement: string | undefined
     if (node.type === 'Literal') {
+      if (adaptIdentifierFormat) {
+        if (node.value === '_' && parent?.type === 'BinaryExpression' && parent.operator === '+') {
+          replacement = JSON.stringify(useGuillemets ? (parent.left === node ? '«' : '»') : ':')
+        }
+        if (node.value === 'R_') replacement = JSON.stringify('R')
+        if (node.value === 'r_') replacement = JSON.stringify('r')
+      }
       if (module === 'core/types' && node.value === 'react.transitional.element') replacement = JSON.stringify('react.element')
     }
     if ((module === 'react/index' || module === 'dom/index')
@@ -64,11 +75,14 @@ export function adaptReact18(code: string, id: string, module: string, version: 
       return
     }
     for (const value of Object.values(node)) {
-      if (Array.isArray(value)) value.forEach(visit)
-      else if (value && typeof value === 'object') visit(value)
+      if (Array.isArray(value)) value.forEach(child => visit(child, node))
+      else if (value && typeof value === 'object') visit(value, node)
     }
   }
   visit(parse(code))
-  if (edits !== expected) throw new Error(`React 18 adaptation failed for ${module}: expected ${expected} protocol edits, found ${edits}`)
+  if (edits !== expected) {
+    const protocol = isReact18 ? '18' : version
+    throw new Error(`React ${protocol} adaptation failed for ${module}: expected ${expected} protocol edits, found ${edits}`)
+  }
   return { code: output.toString(), map: output.generateMap({ source: id, includeContent: true, hires: true }) }
 }

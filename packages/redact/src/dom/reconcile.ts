@@ -19,7 +19,7 @@ import { a as transitionRender, p as hasTransition, t as flushTransitions, c as 
 import { commitFragmentRef, placeFragmentCommits, updateFragmentHost, refreshFragmentInstances } from './features/fragment-refs';
 import { isObject } from '../core/functions';
 import { FiberTag, createFiber, REACT_ELEMENT_TYPE, REACT_LEGACY_ELEMENT_TYPE, REACT_FRAGMENT_TYPE, type Fiber, type FiberRoot, type ReactElement, type ReactNode, type Effect, type Hook, } from '../core';
-import { createHostNode, setProp } from './dom';
+import { createHostNode, setProp, SVG_NS } from './dom';
 import { isRefreshing, rememberRefreshRender, scheduleRefreshRoot, commitRefreshRoot, failRefreshRoot, failRefreshBoundary, resolveRefreshType, sameRefreshFamily, needsRefreshRemount } from './refresh';
 import { supportsHydration, forkId, assignReactIds, deferHydration, queueHydrationEnd, finishHydration, adoptHostDom, adoptTextDom, setHydrationCursor, getHydrationCursor, clearHydrationCursor, findHostParent as findHydrationHost, abortHydration, recoverHydration, isHydrationBailout, resumeHydration, } from './features/hydration';
 import { rememberRetainedEffect, setRetainedFlag, disconnectClass } from './retained-effects';
@@ -217,7 +217,7 @@ export function rememberActivityEffect(fiber: Fiber, hook: Hook, effect: Effect)
 // a re-render when the thrown thenable settles. No boundary walk, no
 // fallback swap — children render empty during the pending window.
 export function defaultHandleSuspended(fiber: Fiber, thenable: Promise<any>): void {
-    fiber.bs = true;
+    fiber.bs = fiber.sr = true;
     const retry = () => scheduleUpdate(fiber);
     thenable.then(retry, retry);
 }
@@ -546,7 +546,10 @@ export function invokeCommit<T>(fiber: Fiber | undefined, callback: () => T): T 
     }
 }
 export function renderFunction(fiber: Fiber, render = fiber.type, props = fiber.v ?? {}, ref?: any): void {
-    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m;
+    // A boundary-free suspension can leave hook values from a discarded
+    // render. Its next forced render must reconcile against the committed DOM.
+    const canBail = fiber === forceRerenderingFiber && fiber.v === fiber.m && !fiber.sr;
+    fiber.sr = false;
     fiber.cx?.clear();
     let rendered: ReactNode | typeof HOOK_BAILOUT;
     try {
@@ -607,7 +610,7 @@ function renderText(fiber: Fiber): void {
     if (!fiber.n) {
         const hydrated = currentRoot?.h ? adoptTextDom(fiber, fiber.p!, text) : false;
         if (!hydrated) {
-            fiber.n = document.createTextNode(text);
+            fiber.n = (domParent.ownerDocument ?? domParent as Document).createTextNode(text);
         }
         updateFragmentHost(fiber, true);
     }
@@ -958,7 +961,7 @@ function renderHost(fiber: Fiber): void {
     const props = fiber.v ?? {};
     const prev = fiber.m;
     const type = fiber.type as string;
-    const isSvg = type === 'svg' || (domParent as Element).namespaceURI === 'http://www.w3.org/2000/svg';
+    const isSvg = type === 'svg' || ((domParent as Element).namespaceURI === SVG_NS && (domParent as Element).localName !== 'foreignObject');
     const singleton = !isSvg && documentSingleton(fiber);
     const isResource = fiber.t === FiberTag.Resource;
     const canAcquire = !isSvg && (isResource || !fiber.m) && resourceKind(type, props);
@@ -1001,7 +1004,7 @@ function renderHost(fiber: Fiber): void {
             });
         }
         else if (!hydrated) {
-            fiber.n = createHostNode(type, isSvg);
+            fiber.n = createHostNode(type, isSvg, domParent.ownerDocument ?? domParent as Document);
             applyHostProps(fiber.n as Element, props, undefined, isSvg, isInput, isTextarea, deferValue);
         }
         updateFragmentHost(fiber, true);
@@ -1068,8 +1071,8 @@ export function renderNode(fiber: Fiber): void {
         renderPendingChildren(fiber);
         return;
     }
-    // Memo consumes pending state when it delegates to its inner renderer.
-    if (fiber.t !== FiberTag.Memo)
+    // Keep pending state until Memo or Lazy delegates to its inner renderer.
+    if (fiber.t !== FiberTag.Memo && fiber.t !== FiberTag.Lazy)
         fiber.g = false;
     fiber.r ||= currentRoot || findRoot(fiber);
     if (fiber.r?.sp && fiber.p?.ld && fiber.m === null)

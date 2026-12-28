@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { Component, Suspense, startTransition, useDeferredValue, useLayoutEffect, useState, useTransition } from 'react'
+import { Component, Suspense, startTransition, useDeferredValue, useLayoutEffect, useState, useSyncExternalStore, useTransition } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 
@@ -200,4 +200,66 @@ it('routes a transition render failure to an already mounted error boundary', as
   const container = setup(<Boundary><Child /></Boundary>)
   begin(); await tick()
   expect(container.textContent).toBe('Recovered')
+})
+
+const STABLE_DEFERRED = { value: 'stable' }
+function deferredObject(renders: number) {
+  return renders > 20 ? STABLE_DEFERRED : { value: 'fresh' }
+}
+
+it('settles when a state update re-renders a deferred object created during render', async () => {
+  let renders = 0
+  let update!: (value: number) => void
+  function App() {
+    renders++
+    const [, set] = useState(0)
+    update = set
+    return <b>{useDeferredValue(deferredObject(renders)).value}</b>
+  }
+  const container = setup(<App />)
+  expect(renders).toBe(1)
+  update(1); await tick()
+  expect(renders).toBe(3)
+  expect(container.textContent).toBe('fresh')
+})
+
+it('settles when a store update re-renders a deferred object created during render', async () => {
+  let renders = 0, snapshot = 0
+  const listeners = new Set<() => void>()
+  const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
+  function App() {
+    renders++
+    const current = useSyncExternalStore(subscribe, () => snapshot)
+    return <b>{current}{useDeferredValue(deferredObject(renders)).value}</b>
+  }
+  const container = setup(<App />)
+  snapshot = 1
+  for (const listener of listeners) listener()
+  await tick()
+  expect(renders).toBe(3)
+  expect(container.textContent).toBe('1fresh')
+})
+
+it('commits a suspended deferred object created during render once its resource resolves', async () => {
+  const resource = gate()
+  let renders = 0
+  let update!: (value: string) => void
+  function Result({ value }: { value: string }) {
+    if (value === 'beta' && !resource.ready) throw resource.promise
+    return <b>{value}</b>
+  }
+  function App() {
+    renders++
+    const [query, set] = useState('alpha')
+    update = set
+    const deferred = useDeferredValue(renders > 20 ? STABLE_DEFERRED : { value: query })
+    return <><output>{query}</output><Suspense fallback="Loading"><Result value={deferred.value} /></Suspense></>
+  }
+  const container = setup(<App />)
+  update('beta'); await tick()
+  expect(renders).toBeLessThan(10)
+  expect(container.textContent).toBe('betaalpha')
+  resource.release(); await tick()
+  expect(renders).toBeLessThan(10)
+  expect(container.textContent).toBe('betabeta')
 })

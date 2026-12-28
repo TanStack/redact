@@ -51,6 +51,7 @@ export interface Fiber {
     pd?: boolean;
     su?: Fiber | null; // Retained Suspense primary update target.
     bs?: boolean; // This component suspended without a boundary.
+    sr?: boolean; // A suspended function still needs to reconcile its output.
     bt?: boolean; // Pending updates belong only to transitions.
     ld?: boolean; // Layout effects and refs are disconnected, not passive effects.
     r: FiberRoot | null;

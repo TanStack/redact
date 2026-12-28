@@ -166,6 +166,7 @@ describe('hydration mismatch recovery', () => {
     const client = suspenseShell(<img id="logo" alt="Solid" src="/solid.svg" />)
     const container = install(renderToString(server as any))
     const stable = container.querySelector('#stable')
+    const originalLogo = container.querySelector('#logo')
     const errors: unknown[] = []
 
     hydrateRoot(container, client as any, {
@@ -173,11 +174,12 @@ describe('hydration mismatch recovery', () => {
     })
 
     const logo = container.querySelector('#logo') as HTMLImageElement
-    expect(errors.length).toBeGreaterThanOrEqual(1)
+    expect(errors).toEqual([])
     expect(container.querySelector('#stable')).toBe(stable)
+    expect(logo).toBe(originalLogo)
     expect(container.querySelectorAll('#logo').length).toBe(1)
-    expect(logo.getAttribute('alt')).toBe('Solid')
-    expect(logo.getAttribute('src')).toBe('/solid.svg')
+    expect(logo.getAttribute('alt')).toBe('React')
+    expect(logo.getAttribute('src')).toBe('/react.svg')
   })
 
   it('Suspense-scoped extra server node recovery preserves siblings outside the boundary', () => {

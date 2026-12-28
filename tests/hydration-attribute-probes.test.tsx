@@ -42,10 +42,14 @@ describe('hydration attribute comparison', () => {
     expect((original as Element).getAttribute('data-enabled')).toBe('false')
   })
 
-  it.each(['src', 'srcSet'])('still detects a mismatched img %s', name => {
-    const { errors } = fixture(React.createElement('img', { [name]: '/first' }))
+  it.each(['src', 'srcSet'])('retains a mismatched img %s', name => {
+    const warning = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { original, errors, container } = fixture(React.createElement('img', { [name]: '/first' }))
       .hydrate(React.createElement('img', { [name]: '/second' }))
-    expect(errors.length).toBeGreaterThan(0)
+    expect(errors).toEqual([])
+    expect(container.firstChild).toBe(original)
+    expect((original as Element).getAttribute(name.toLowerCase())).toBe('/first')
+    expect(warning).toHaveBeenCalled()
   })
 
   it('keeps SVG attribute names and boolean string values', () => {
@@ -57,17 +61,21 @@ describe('hydration attribute comparison', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it.each(['data-state', 'aria-label', 'contentEditable'])('still rejects a mismatched %s', name => {
+  it.each(['data-state', 'aria-label', 'contentEditable'])('retains a mismatched %s', name => {
     const server = React.createElement('div', { [name]: 'first' })
     const client = React.createElement('div', { [name]: 'second' })
     const { original, errors, container } = fixture(server).hydrate(client)
-    expect(errors.length).toBeGreaterThan(0)
-    expect(container.firstChild).not.toBe(original)
+    expect(errors).toEqual([])
+    expect(container.firstChild).toBe(original)
+    expect((original as Element).getAttribute(name.toLowerCase())).toBe('first')
   })
 
   it('distinguishes missing attributes from empty strings and false', () => {
-    const { errors } = fixture(<div />).hydrate(<div data-empty="" aria-hidden={false} />)
-    expect(errors.length).toBeGreaterThan(0)
+    const { original, errors, container } = fixture(<div />).hydrate(<div data-empty="" aria-hidden={false} />)
+    expect(errors).toEqual([])
+    expect(container.firstChild).toBe(original)
+    expect((original as Element).hasAttribute('data-empty')).toBe(false)
+    expect((original as Element).hasAttribute('aria-hidden')).toBe(false)
   })
 
   it('keeps bare data and aria prefixes on the normal attribute path', () => {
