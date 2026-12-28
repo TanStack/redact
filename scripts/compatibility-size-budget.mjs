@@ -846,7 +846,33 @@ const unnamedViewTransitionIdsRows = {
   'nano:dom/client:react18': { min: 6, gzip: 2, brotli: 3 },
 }
 
+// Measures blocking native submission for function form actions in server HTML.
+const formActionBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
+const formActionFingerprint = '85db216254fdec8106fced0af5597568a2863c48d480d04b0652a786c25f5911'
+const formActionInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/server-function-attributes.md',
+]
+const formActionRows = {
+  'full:server/index:react19': { min: 150, gzip: 43, brotli: 38 },
+  'full:server/index:react18': { min: 150, gzip: 43, brotli: 43 },
+  'default:server/index:react19': { min: 150, gzip: 43, brotli: 38 },
+  'default:server/index:react18': { min: 150, gzip: 43, brotli: 43 },
+  'nano:server/index:react19': { min: 150, gzip: 43, brotli: 38 },
+  'nano:server/index:react18': { min: 150, gzip: 43, brotli: 43 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === formActionBase &&
+      fingerprintInputs(formActionInputs, new URL('../', import.meta.url)) === formActionFingerprint) {
+    return formActionRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
     return unnamedViewTransitionIdsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
