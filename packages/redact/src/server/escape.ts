@@ -57,8 +57,12 @@ export function attrToHtml(name: string, value: unknown, isSvg = false): string 
   ) {
     return ''
   }
-  // Like React, function values (event handlers, form actions) are not written as attributes.
-  if (isFunction(value)) return ''
+  if (isFunction(value)) {
+    // Like React, a function action blocks native submission until hydration.
+    if (name === 'action' || name === 'formAction')
+      return ` ${name}="javascript:throw new Error(&#x27;React form unexpectedly submitted.&#x27;)"`
+    if (name[0] === 'o' && name[1] === 'n') return ''
+  }
   if (value == null) return ''
 
   const htmlName = attributeName(name, isSvg)
