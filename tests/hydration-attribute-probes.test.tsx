@@ -52,6 +52,17 @@ describe('hydration attribute comparison', () => {
     expect(warning).toHaveBeenCalled()
   })
 
+  it('adopts the server string values of true class and label aliases', () => {
+    const element = React.createElement('label', { className: true, htmlFor: true })
+    expect(renderToString(element)).toBe('<label class="true" for="true"></label>')
+
+    const warning = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { original, errors, container } = fixture(element).hydrate()
+    expect(container.firstChild).toBe(original)
+    expect(errors).toEqual([])
+    expect(warning).not.toHaveBeenCalled()
+  })
+
   it('keeps SVG attribute names and boolean string values', () => {
     const { hydrate } = fixture(<svg data-count={3} aria-hidden={true}><g data-state="&<>" /></svg>)
     const create = vi.spyOn(document, 'createElementNS')

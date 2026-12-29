@@ -72,6 +72,8 @@ export function attrToHtml(name: string, value: unknown, isSvg = false): string 
   }
 
   if (value === false) return ''
+  // Match the client string aliases without changing false-value omission.
+  if (value === true && /^(className|class|htmlFor)$/.test(name)) return ` ${htmlName}="true"`
 
   if (value === true || BOOLEAN_ATTRS.test(htmlName)) {
     return value ? ` ${htmlName}=""` : ''
