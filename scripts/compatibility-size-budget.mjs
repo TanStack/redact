@@ -880,7 +880,33 @@ const transitionErrorRows = {
   'nano:client-total:react18': { min: 46, gzip: 11, brotli: 17 },
 }
 
+// Exact comparison costs for the server wrapper fix.
+const serverWrapperBase = 'ac241104a0e3b741e800f1681a8e60752190be34'
+const serverWrapperFingerprint = 'e719dc74657f37f4ccf4e0f85e90107b61d9f08863bfd4cf80bac55d1122217e'
+const serverWrapperInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/server-transparent-wrappers.md',
+]
+const serverWrapperRows = {
+  'full:server/index:react19': { min: 171, gzip: 83, brotli: 91 },
+  'full:server/index:react18': { min: 171, gzip: 83, brotli: 87 },
+  'default:server/index:react19': { min: 171, gzip: 83, brotli: 91 },
+  'default:server/index:react18': { min: 171, gzip: 83, brotli: 87 },
+  'nano:server/index:react19': { min: 171, gzip: 83, brotli: 91 },
+  'nano:server/index:react18': { min: 171, gzip: 83, brotli: 87 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === serverWrapperBase &&
+      fingerprintInputs(serverWrapperInputs, new URL('../', import.meta.url)) === serverWrapperFingerprint) {
+    return serverWrapperRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === transitionErrorBase &&
       fingerprintInputs(transitionErrorInputs, new URL('../', import.meta.url)) === transitionErrorFingerprint) {
     return transitionErrorRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

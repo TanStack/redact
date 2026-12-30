@@ -112,58 +112,77 @@ function emitText(text: string, opts: WalkOptions): void {
   opts.textState!.bits |= 2
 }
 
-function walkNode(node: ReactNode, opts: WalkOptions): void {
-  if (node == null || node === false || node === true) return
-
-  if (isTextContent(node)) {
-    emitText('' + node, opts)
-    return
+function walkIterable(children: Iterable<ReactNode>, opts: WalkOptions): void {
+  for (const child of children) {
+    if (child == null || typeof child === 'boolean') continue
+    // Keep the fast path for arrays. Non-text iterables also need only one frame per level.
+    if (Array.isArray(child) || (!isTextContent(child) && isIterable(child))) {
+      walkIterable(child as Iterable<ReactNode>, opts)
+    } else {
+      walkNode(child, opts, true)
+    }
   }
-  if (Array.isArray(node)) {
-    for (const c of node) walkNode(c, opts)
-    return
-  }
-  if (isFunction((node as any)[Symbol.iterator])) {
-    for (const item of node as Iterable<ReactNode>) walkNode(item, opts)
-    return
-  }
-
-  if (typeof node !== 'object') return
-  const t = (node as any).$$typeof
-
-  // Raw React.lazy in the tree (RSC Flight encodes 'use client' components —
-  // CodeBlock, CodeExplorer, etc. — as bare Lazy objects directly in the
-  // tree, not wrapped in REACT_ELEMENT_TYPE). SSR previously dropped these
-  // here, so code snippets never made it into the server HTML. The RSC
-  // decoder server-side awaits payloads before rendering, so status is
-  // 'fulfilled' and `_init()` returns the resolved element synchronously.
-  // If still pending (shouldn't happen post-awaitLazyElements), throw the
-  // thenable so streaming SSR suspends the current boundary and retries.
-  if (t === REACT_LAZY_TYPE) {
-    const lazy = node as any
-    const resolved = lazy._init(lazy._payload)
-    walkNode(resolved, opts)
-    return
-  }
-
-  if (t !== REACT_ELEMENT_TYPE && t !== REACT_LEGACY_ELEMENT_TYPE) return
-
-  const el = node as ReactElement
-  walkElement(el, opts)
 }
 
-function walkElement(el: ReactElement, opts: WalkOptions): void {
-  const type = el.type
-  const props = el.props ?? {}
+function walkNode(node: ReactNode, opts: WalkOptions, checkedIterable = false): void {
+  let checkpoint = node
+  let wrappers = 0
+  while (node != null && node !== false && node !== true) {
+    if (isTextContent(node)) {
+      emitText('' + node, opts)
+      return
+    }
+    if (!checkedIterable && (Array.isArray(node) || isFunction((node as any)[Symbol.iterator]))) {
+      walkIterable(node as Iterable<ReactNode>, opts)
+      return
+    }
 
+    if (typeof node !== 'object') return
+    const t = (node as any).$$typeof
+
+    // Raw React.lazy in the tree (RSC Flight encodes 'use client' components —
+    // CodeBlock, CodeExplorer, etc. — as bare Lazy objects directly in the
+    // tree, not wrapped in REACT_ELEMENT_TYPE). SSR previously dropped these
+    // here, so code snippets never made it into the server HTML. The RSC
+    // decoder server-side awaits payloads before rendering, so status is
+    // 'fulfilled' and `_init()` returns the resolved element synchronously.
+    // If still pending (shouldn't happen post-awaitLazyElements), throw the
+    // thenable so streaming SSR suspends the current boundary and retries.
+    if (t === REACT_LAZY_TYPE) {
+      const lazy = node as any
+      walkNode(lazy._init(lazy._payload), opts)
+      return
+    }
+
+    if (t !== REACT_ELEMENT_TYPE && t !== REACT_LEGACY_ELEMENT_TYPE) return
+
+    const element = node as ReactElement
+    const type = element.type
+    const props = element.props ?? {}
+    if (typeof type === 'string') {
+      walkHost(type, props, opts)
+      return
+    }
+    node = walkElement(type, props, opts)
+    checkedIterable = false
+    if (node === checkpoint) {
+      throw new RangeError(process.env.NODE_ENV !== 'production' ? 'Circular children' : '')
+    }
+    // Advance the checkpoint at powers of two to detect cycles without a set.
+    wrappers++
+    if ((wrappers & (wrappers - 1)) === 0) checkpoint = element
+  }
+}
+
+// Return the next node only when processing it needs no state from this element.
+function walkElement(type: ReactElement['type'], props: Record<string, any>, opts: WalkOptions): ReactNode {
   if (typeof type === 'string') {
     walkHost(type, props, opts)
     return
   }
 
   if (type === REACT_FRAGMENT_TYPE || type === REACT_STRICT_MODE_TYPE || type === REACT_PROFILER_TYPE) {
-    walkNode(props.children, opts)
-    return
+    return props.children
   }
 
   if (type === REACT_SUSPENSE_TYPE) {
@@ -216,15 +235,13 @@ function walkElement(el: ReactElement, opts: WalkOptions): void {
 
   if (marker === REACT_MEMO_TYPE) {
     const inner = (type as any).type
-    walkElement({ ...el, type: inner } as ReactElement, opts)
-    return
+    return walkElement(inner, props, opts)
   }
 
   if (marker === REACT_LAZY_TYPE) {
     const { _payload, _init } = type as any
     const resolved = _init(_payload)
-    walkElement({ ...el, type: resolved } as ReactElement, opts)
-    return
+    return walkElement(resolved, props, opts)
   }
 
   if (isFunction(type)) {
