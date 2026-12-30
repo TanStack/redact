@@ -252,19 +252,19 @@ const HOST_REMOVAL_SIZE_ALLOWANCE = {
 
 // Measured gzip increases for #163 portal sibling ordering.
 const PORTAL_SIBLING_LINKS_SIZE_ALLOWANCE = {
-  'redact/dom-client': [59, 61],
-  'client total': [59, 60],
-  'client total (default Vite)': [58, 58],
-  'redact/dom-client (activity=stub)': [55, 58],
-  'redact/dom-client (fragmentRefs=stub)': [62, 56],
-  'redact/dom-client (viewTransitions=stub)': [63, 57],
-  'redact/dom-client (portal=stub)': [60, 61],
-  'redact/dom-client (context=stub)': [52, 51],
-  'redact/dom-client (memo=stub)': [56, 58],
-  'redact/dom-client (forwardRef=stub)': [59, 61],
-  'redact/dom-client (lazy=stub)': [59, 58],
-  'redact/dom-client (classComponents=stub)': [66, 62],
-  'redact/dom-client (nano)': [58, 61],
+  'redact/dom-client': [68, 70],
+  'client total': [67, 68],
+  'client total (default Vite)': [68, 67],
+  'redact/dom-client (activity=stub)': [65, 66],
+  'redact/dom-client (fragmentRefs=stub)': [71, 64],
+  'redact/dom-client (viewTransitions=stub)': [72, 66],
+  'redact/dom-client (portal=stub)': [69, 70],
+  'redact/dom-client (context=stub)': [60, 62],
+  'redact/dom-client (memo=stub)': [67, 68],
+  'redact/dom-client (forwardRef=stub)': [68, 71],
+  'redact/dom-client (lazy=stub)': [69, 68],
+  'redact/dom-client (classComponents=stub)': [74, 70],
+  'redact/dom-client (nano)': [68, 72],
 }
 
 let failed = false

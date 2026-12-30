@@ -1187,7 +1187,8 @@ export function reconcile(parent: Fiber, newChildren: NormalizedChild[]): void {
                 if (process.env.NODE_ENV !== 'production') rememberDevToolsFiber(fiber, child);
                 const ref = child.ref ?? null;
                 // A React 18 ref can change independently of the props object.
-                if (fiber.t === FiberTag.ForwardRef && fiber.ref && !ref)
+                if (fiber.ref && !ref &&
+                    (fiber.t === FiberTag.ForwardRef || fiber.t === FiberTag.Lazy || fiber.t === FiberTag.Memo))
                     fiber.g = true;
                 fiber.ref = ref;
             }

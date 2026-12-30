@@ -132,6 +132,28 @@ describe('createPortal renders into target container', () => {
     root.unmount()
   })
 
+  it('clears a legacy ref from a resolved lazy forwardRef with stable props', async () => {
+    const root = createRoot(setup())
+    const ref = React.createRef<HTMLDivElement>()
+    const Forwarded = React.forwardRef<HTMLDivElement>(function Forwarded(_props, ref) {
+      return <div ref={ref} />
+    })
+    const Wrapper = React.lazy(() => Promise.resolve({ default: Forwarded }))
+    const element = <Wrapper />
+    const render = (child: React.ReactNode) =>
+      <React.Suspense fallback={null}>{child}</React.Suspense>
+
+    try {
+      root.render(render({ ...element, ref }))
+      await vi.waitFor(() => expect(ref.current?.tagName).toBe('DIV'))
+      root.render(render(element))
+      await Promise.resolve()
+      expect(ref.current).toBeNull()
+    } finally {
+      root.unmount()
+    }
+  })
+
   it('unmounts portal children when the parent stops rendering them', async () => {
     const container = setup()
     const portalHost = document.createElement('section')
