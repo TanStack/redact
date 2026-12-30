@@ -948,7 +948,46 @@ const retiredMarkersRows = {
   'default:client-total:react18': { min: 48, gzip: 19, brotli: 72 },
 }
 
+// Measured #237 comparison increases for the exact build inputs.
+const hostRemovalBase = '320a34a00400648a4596ceb14b3cb967540644dd'
+const hostRemovalFingerprint = 'b8ced8155a8eec7a7735191185c05b84c904c8d78f4a0f29f854132c60bf82b4'
+const hostRemovalInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/keep-independent-root-updates.md',
+]
+const hostRemovalRows = {
+  'full:dom/index:react19': { min: 93, gzip: 31, brotli: 35 },
+  'full:dom/index:react18': { min: 93, gzip: 33, brotli: 24 },
+  'full:dom/client:react19': { min: 165, gzip: 62, brotli: 7 },
+  'full:dom/client:react18': { min: 165, gzip: 64, brotli: 40 },
+  'full:client-total:react19': { min: 167, gzip: 71, brotli: 31 },
+  'full:client-total:react18': { min: 167, gzip: 72, brotli: 34 },
+  'default:dom/index:react19': { min: 93, gzip: 32, brotli: 87 },
+  'default:dom/index:react18': { min: 93, gzip: 31, brotli: 107 },
+  'default:dom/client:react19': { min: 171, gzip: 97, brotli: 63 },
+  'default:dom/client:react18': { min: 171, gzip: 90, brotli: 96 },
+  'default:client-total:react19': { min: 171, gzip: 58, brotli: 117 },
+  'default:client-total:react18': { min: 171, gzip: 61, brotli: 24 },
+  'nano:dom/index:react19': { min: 93, gzip: 35, brotli: 55 },
+  'nano:dom/index:react18': { min: 93, gzip: 35, brotli: 32 },
+  'nano:dom/client:react19': { min: 93, gzip: 34, brotli: 26 },
+  'nano:dom/client:react18': { min: 93, gzip: 35, brotli: 34 },
+  'nano:client-total:react19': { min: 93, gzip: 31 },
+  'nano:client-total:react18': { min: 93, gzip: 33, brotli: 28 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === hostRemovalBase &&
+      fingerprintInputs(hostRemovalInputs, new URL('../', import.meta.url)) === hostRemovalFingerprint) {
+    const value = hostRemovalRows[[row.profile, row.entry, row.target].join(':')]?.[metric]
+    return typeof value === 'number' ? value : 0
+  }
   if (base === retiredMarkersBase &&
       fingerprintInputs(retiredMarkersInputs, new URL('../', import.meta.url)) === retiredMarkersFingerprint) {
     return retiredMarkersRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

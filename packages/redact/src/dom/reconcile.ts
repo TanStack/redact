@@ -184,7 +184,7 @@ function captureError(capture: RenderErrorCapture): void {
     const fiber = capture.b;
     if (process.env.NODE_ENV !== 'production')
         failRefreshBoundary(fiber);
-    fiber.b = { ...fiber.b, error: capture };
+    fiber.b = { ...fiber.b, errors: { capture, previous: fiber.b?.errors } };
 }
 const isIterable = (obj: any): boolean => (isFunction(obj[Symbol.iterator]));
 function flushRoot(root: FiberRoot): void {
@@ -696,6 +696,10 @@ export function scheduleRootRender(root: FiberRoot, render: () => void): void {
         ReactSharedInternals.A.push(flushPending);
     else
         flushPending();
+}
+export interface PendingBoundaryError {
+    capture: RenderErrorCapture;
+    previous?: PendingBoundaryError;
 }
 export class RenderErrorCapture {
     s: string;
@@ -1304,7 +1308,8 @@ export function removeFiber(fiber: Fiber, remove = true): void {
     unmountAllChildren(fiber, fiber.t === FiberTag.Portal || (remove && (singleton || fiber.t !== FiberTag.Host)));
     // Remove DOM if host
     if (!singleton && (remove || documentMetadataParent(fiber)) && (fiber.t <= FiberTag.Text) && fiber.n) {
-        fiber.n.parentNode?.removeChild(fiber.n);
+        const node = fiber.n;
+        invokeCommit(fiber, () => node.parentNode?.removeChild(node));
     }
 }
 // Rendering already visits the tree in order. Completing a fiber stages its
