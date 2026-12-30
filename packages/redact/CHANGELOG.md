@@ -1,5 +1,13 @@
 # @tanstack/redact
 
+## 0.5.4
+
+### Patch Changes
+
+- Hide bare text children when an already visible Suspense boundary shows its fallback. Keep the text node so it can be restored when the content is ready. ([#234](https://github.com/TanStack/redact/pull/234))
+
+- Fix server rendering running out of stack in deeply nested Fragment, StrictMode, and Profiler elements. ([#247](https://github.com/TanStack/redact/pull/247))
+
 ## 0.5.3
 
 ### Patch Changes
