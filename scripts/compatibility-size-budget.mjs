@@ -949,8 +949,8 @@ const retiredMarkersRows = {
 }
 
 // Measured #237 comparison increases for the exact build inputs.
-const hostRemovalBase = 'fee25d90c48345fd3bd58caa408a44ba29a6b80a'
-const hostRemovalFingerprint = '5804c8c84216ea3804e5b98ec5e24f9fb86ed80a9b6e71267bd0085fc27ca197'
+const hostRemovalBase = '320a34a00400648a4596ceb14b3cb967540644dd'
+const hostRemovalFingerprint = 'b8ced8155a8eec7a7735191185c05b84c904c8d78f4a0f29f854132c60bf82b4'
 const hostRemovalInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
