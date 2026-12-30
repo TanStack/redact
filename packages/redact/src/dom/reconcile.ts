@@ -1304,7 +1304,8 @@ export function removeFiber(fiber: Fiber, remove = true): void {
     unmountAllChildren(fiber, fiber.t === FiberTag.Portal || (remove && (singleton || fiber.t !== FiberTag.Host)));
     // Remove DOM if host
     if (!singleton && (remove || documentMetadataParent(fiber)) && (fiber.t <= FiberTag.Text) && fiber.n) {
-        fiber.n.parentNode?.removeChild(fiber.n);
+        const node = fiber.n;
+        invokeCommit(fiber, () => node.parentNode?.removeChild(node));
     }
 }
 // Rendering already visits the tree in order. Completing a fiber stages its

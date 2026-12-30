@@ -948,7 +948,45 @@ const retiredMarkersRows = {
   'default:client-total:react18': { min: 48, gzip: 19, brotli: 72 },
 }
 
+// Measured #237 comparison increases for the exact build inputs.
+const hostRemovalBase = 'fee25d90c48345fd3bd58caa408a44ba29a6b80a'
+const hostRemovalFingerprint = '49e6953dd0e7cce02609b443f9fd11209865f7cd96af5fb436c82bead1d8a713'
+const hostRemovalInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/keep-independent-root-updates.md',
+]
+const hostRemovalRows = {
+  'full:dom/index:react19': { min: 37, gzip: 12, brotli: 44 },
+  'full:dom/index:react18': { min: 37, gzip: 13, brotli: 13 },
+  'full:dom/client:react19': { min: 37 },
+  'full:dom/client:react18': { min: 37, brotli: 2 },
+  'full:client-total:react19': { min: 39, gzip: 11, brotli: 19 },
+  'full:client-total:react18': { min: 39, gzip: 8, brotli: 55 },
+  'default:dom/index:react19': { min: 37, gzip: 12, brotli: 25 },
+  'default:dom/index:react18': { min: 37, gzip: 11, brotli: 28 },
+  'default:dom/client:react19': { min: 37, gzip: 9, brotli: 14 },
+  'default:dom/client:react18': { min: 37, gzip: 10, brotli: 16 },
+  'default:client-total:react19': { min: 37, gzip: 9, brotli: 7 },
+  'default:client-total:react18': { min: 37, gzip: 11 },
+  'nano:dom/index:react19': { min: 37, gzip: 12, brotli: 40 },
+  'nano:dom/index:react18': { min: 37, gzip: 12, brotli: 16 },
+  'nano:dom/client:react19': { min: 37, gzip: 11, brotli: 8 },
+  'nano:dom/client:react18': { min: 37, gzip: 12, brotli: 18 },
+  'nano:client-total:react19': { min: 37, gzip: 8 },
+  'nano:client-total:react18': { min: 37, gzip: 8, brotli: 49 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === hostRemovalBase &&
+      fingerprintInputs(hostRemovalInputs, new URL('../', import.meta.url)) === hostRemovalFingerprint) {
+    return hostRemovalRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === retiredMarkersBase &&
       fingerprintInputs(retiredMarkersInputs, new URL('../', import.meta.url)) === retiredMarkersFingerprint) {
     return retiredMarkersRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
