@@ -235,19 +235,19 @@ const RETIRED_MARKERS_SIZE_ALLOWANCE = {
 
 // Measured browser gzip increases for #237.
 const HOST_REMOVAL_SIZE_ALLOWANCE = {
-  'redact/dom-client': [4, 6],
-  'client total': [7, 10],
-  'client total (default Vite)': [6, 5],
-  'redact/dom-client (activity=stub)': [7, 6],
-  'redact/dom-client (fragmentRefs=stub)': [8, 10],
-  'redact/dom-client (viewTransitions=stub)': [8, 3],
-  'redact/dom-client (portal=stub)': [8, 8],
-  'redact/dom-client (context=stub)': [5, 8],
-  'redact/dom-client (memo=stub)': [8, 6],
-  'redact/dom-client (forwardRef=stub)': [3, 6],
-  'redact/dom-client (lazy=stub)': [7, 7],
-  'redact/dom-client (classComponents=stub)': [6, 9],
-  'redact/dom-client (nano)': [10, 8],
+  'redact/dom-client': [46, 44],
+  'client total': [48, 44],
+  'client total (default Vite)': [53, 60],
+  'redact/dom-client (activity=stub)': [51, 47],
+  'redact/dom-client (fragmentRefs=stub)': [59, 69],
+  'redact/dom-client (viewTransitions=stub)': [58, 54],
+  'redact/dom-client (portal=stub)': [46, 43],
+  'redact/dom-client (context=stub)': [60, 62],
+  'redact/dom-client (memo=stub)': [49, 45],
+  'redact/dom-client (forwardRef=stub)': [44, 39],
+  'redact/dom-client (lazy=stub)': [51, 48],
+  'redact/dom-client (classComponents=stub)': [16, 21],
+  'redact/dom-client (nano)': [28, 26],
 }
 
 let failed = false

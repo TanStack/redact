@@ -77,3 +77,33 @@ it('routes a deletion error to a boundary that stays mounted', () => {
     flushSync(() => root.unmount())
   }
 })
+
+it('reports each failed removal under a surviving error boundary', () => {
+  const host = document.createElement('div')
+  const caught = vi.fn()
+  const didCatch = vi.fn()
+  class TrackingBoundary extends Boundary {
+    componentDidCatch = didCatch
+  }
+  const root = createRoot(host, { onCaughtError: caught })
+  const errors = [new Error('First removal failed'), new Error('Second removal failed')]
+  const render = (showChildren: boolean) => (
+    <TrackingBoundary>
+      <main>{showChildren && [<span key="first">First</span>, <span key="second">Second</span>]}</main>
+    </TrackingBoundary>
+  )
+
+  flushSync(() => root.render(render(true)))
+  const removeChild = vi.spyOn(host.querySelector('main')!, 'removeChild')
+    .mockImplementationOnce(() => { throw errors[0] })
+    .mockImplementationOnce(() => { throw errors[1] })
+  try {
+    flushSync(() => root.render(render(false)))
+    expect(host.textContent).toBe('Caught')
+    expect(caught.mock.calls.map(([error]) => error)).toEqual(errors)
+    expect(didCatch.mock.calls.map(([error]) => error)).toEqual(errors)
+  } finally {
+    removeChild.mockRestore()
+    flushSync(() => root.unmount())
+  }
+})

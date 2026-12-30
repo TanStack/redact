@@ -1,7 +1,7 @@
 import { devToolsMetadata } from '../../../core/devtools';
 import { resolveClassProps } from '../../../core/class-props';
 import { invokeCommit, stageCommit, visitChildren } from '../../reconcile';
-import { installRenderer, reconcileRaw, childrenToArray, scheduleUpdate, scheduleLifecycle, isThenable, handleSuspended, handleErrorInRender, readContext, attachRef, syncRefIfChanged, isActivityHidden, layoutIsDisconnected, RenderErrorCapture, handleCommitError, } from '../../reconcile';
+import { installRenderer, reconcileRaw, childrenToArray, scheduleUpdate, scheduleLifecycle, isThenable, handleSuspended, handleErrorInRender, readContext, attachRef, syncRefIfChanged, isActivityHidden, layoutIsDisconnected, RenderErrorCapture, handleCommitError, type PendingBoundaryError, } from '../../reconcile';
 import { checkpointCommit, rewindCommit, queueBeforeMutation, queueMutation } from '../../commit';
 import { FiberTag, type Fiber, type ReactNode } from '../../../core';
 import { failRefreshBoundary } from '../../refresh';
@@ -29,16 +29,22 @@ function renderClass(fiber: Fiber): void {
     const isNew = !instance;
     const previous = fiber.b?.c;
     let didRender = true;
-    let captured = fiber.b?.error instanceof RenderErrorCapture ? fiber.b.error as RenderErrorCapture : undefined;
-    if (captured)
-        delete fiber.b.error;
+    let captured: RenderErrorCapture[] | undefined;
+    let pendingError: PendingBoundaryError | undefined = fiber.b?.errors;
+    if (pendingError) {
+        delete fiber.b.errors;
+        captured = [];
+        for (; pendingError; pendingError = pendingError.previous)
+            captured.push(pendingError.capture);
+        captured.reverse();
+    }
     // Class contextType: read the current value of the subscribed context so
     // `this.context` reflects the nearest Provider. Evaluated every render.
     const ctxValue = Ctor.contextType ? readContext(fiber, Ctor.contextType) : undefined;
     const contextChanged = instance && !Object.is(instance.context, ctxValue);
     if (process.env.NODE_ENV !== 'production') {
         const override = devToolsError(fiber);
-        if (override === true) captured = new RenderErrorCapture(fiber, new Error('Simulated error coming from DevTools'));
+        if (override === true) captured = [new RenderErrorCapture(fiber, new Error('Simulated error coming from DevTools'))];
         else if (override === false && instance) {
             instance.state = { ...instance.state, ...new Ctor(fiber.m ?? props, instance.context).state };
             captured = undefined;
@@ -98,9 +104,11 @@ function renderClass(fiber: Fiber): void {
         for (;;) {
             fiber.br = !!captured;
             if (captured && Ctor.getDerivedStateFromError) {
-                const update = Ctor.getDerivedStateFromError(captured.e);
-                if (update != null)
-                    instance.state = { ...instance.state, ...update };
+                for (const capture of captured) {
+                    const update = Ctor.getDerivedStateFromError(capture.e);
+                    if (update != null)
+                        instance.state = { ...instance.state, ...update };
+                }
             }
             const rendered: ReactNode = captured && !Ctor.getDerivedStateFromError ? null : didRender ? instance.render() : fiber.b?.r;
             fiber.b = { ...(fiber.b ?? {}), r: rendered };
@@ -118,7 +126,7 @@ function renderClass(fiber: Fiber): void {
                 if (captured || !(error instanceof RenderErrorCapture) || error.b !== fiber)
                     throw error;
                 rewindCommit(checkpoint);
-                captured = error;
+                captured = [error];
                 didRender = true;
             }
         }
@@ -156,30 +164,32 @@ function renderClass(fiber: Fiber): void {
         if (process.env.NODE_ENV !== 'production') markDevToolsError(fiber);
         if (process.env.NODE_ENV !== 'production')
             failRefreshBoundary(fiber);
-        const error = captured.e;
-        const info = { componentStack: captured.s };
-        scheduleLifecycle(fiber, () => {
-            const previousCurrent = process.env.NODE_ENV !== 'production' ? devToolsMetadata.current : null;
-            const previousStack = process.env.NODE_ENV !== 'production' ? devToolsMetadata.errorStack : undefined;
-            if (process.env.NODE_ENV !== 'production') {
-                devToolsMetadata.current = null;
-                devToolsMetadata.errorStack = captured!.o ?? null;
-            }
-            try {
-                try {
-                    fiber.r?.ce?.(error, { ...info, errorBoundary: instance });
-                }
-                catch (callbackError) {
-                    setTimeout(() => { throw callbackError; });
-                }
-                instance.componentDidCatch?.(error, info);
-            } finally {
+        for (const capture of captured) {
+            const error = capture.e;
+            const info = { componentStack: capture.s };
+            scheduleLifecycle(fiber, () => {
+                const previousCurrent = process.env.NODE_ENV !== 'production' ? devToolsMetadata.current : null;
+                const previousStack = process.env.NODE_ENV !== 'production' ? devToolsMetadata.errorStack : undefined;
                 if (process.env.NODE_ENV !== 'production') {
-                    devToolsMetadata.current = previousCurrent;
-                    devToolsMetadata.errorStack = previousStack;
+                    devToolsMetadata.current = null;
+                    devToolsMetadata.errorStack = capture.o ?? null;
                 }
-            }
-        });
+                try {
+                    try {
+                        fiber.r?.ce?.(error, { ...info, errorBoundary: instance });
+                    }
+                    catch (callbackError) {
+                        setTimeout(() => { throw callbackError; });
+                    }
+                    instance.componentDidCatch?.(error, info);
+                } finally {
+                    if (process.env.NODE_ENV !== 'production') {
+                        devToolsMetadata.current = previousCurrent;
+                        devToolsMetadata.errorStack = previousStack;
+                    }
+                }
+            });
+        }
     }
 }
 function updateState(state: any, update: any, props: any): any {
