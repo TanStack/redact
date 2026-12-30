@@ -902,7 +902,34 @@ const serverWrapperRows = {
   'nano:server/index:react18': { min: 171, gzip: 83, brotli: 87 },
 }
 
+const suspendedTextBase = '7d63656a4c10835f3dfcf6bfdb032e88ab5d950e'
+const suspendedTextFingerprint = 'c85015588c3b5386a8ac12ddfb425d7b8e4601bfc7395c347310e8fa1e1e840b'
+const suspendedTextInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/hide-suspended-text.md',
+]
+const suspendedTextRows = {
+  'full:dom/client:react19': { min: 115, gzip: 46, brotli: 32 },
+  'full:dom/client:react18': { min: 115, gzip: 47, brotli: 105 },
+  'full:client-total:react19': { min: 115, gzip: 51, brotli: 24 },
+  'full:client-total:react18': { min: 115, gzip: 53 },
+  'default:dom/client:react19': { min: 115, gzip: 49, brotli: 44 },
+  'default:dom/client:react18': { min: 117, gzip: 50, brotli: 45 },
+  'default:client-total:react19': { min: 115, gzip: 51, brotli: 40 },
+  'default:client-total:react18': { min: 115, gzip: 54 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === suspendedTextBase &&
+      fingerprintInputs(suspendedTextInputs, new URL('../', import.meta.url)) === suspendedTextFingerprint) {
+    return suspendedTextRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === serverWrapperBase &&
       fingerprintInputs(serverWrapperInputs, new URL('../', import.meta.url)) === serverWrapperFingerprint) {
     return serverWrapperRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
