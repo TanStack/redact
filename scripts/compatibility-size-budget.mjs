@@ -880,10 +880,33 @@ const transitionErrorRows = {
   'nano:client-total:react18': { min: 46, gzip: 11, brotli: 17 },
 }
 
+// Measured server alias costs on main after #243.
+const trueAliasBase = 'ac241104a0e3b741e800f1681a8e60752190be34'
+const trueAliasFingerprint = '35eeeab383225124a22d310887e92c5142afe900a440da9c27853f153d61364c'
+const trueAliasInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/true-class-label-aliases.md',
+]
+const trueAliasRows = {
+  react19: { min: 70, gzip: 21, brotli: 43 },
+  react18: { min: 70, gzip: 21, brotli: 35 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
   if (base === transitionErrorBase &&
       fingerprintInputs(transitionErrorInputs, new URL('../', import.meta.url)) === transitionErrorFingerprint) {
     return transitionErrorRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === trueAliasBase && row.entry === 'server/index' &&
+      ['full', 'default', 'nano'].includes(row.profile) &&
+      fingerprintInputs(trueAliasInputs, new URL('../', import.meta.url)) === trueAliasFingerprint) {
+    return trueAliasRows[row.target]?.[metric] ?? 0
   }
   if (base === unnamedViewTransitionIdsBase &&
       fingerprintInputs(unnamedViewTransitionIdsInputs, new URL('../', import.meta.url)) === unnamedViewTransitionIdsFingerprint) {
