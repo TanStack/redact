@@ -985,7 +985,8 @@ const hostRemovalRows = {
 export function compatibilitySizeAllowance(base, row, metric) {
   if (base === hostRemovalBase &&
       fingerprintInputs(hostRemovalInputs, new URL('../', import.meta.url)) === hostRemovalFingerprint) {
-    return hostRemovalRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+    const value = hostRemovalRows[[row.profile, row.entry, row.target].join(':')]?.[metric]
+    return typeof value === 'number' ? value : 0
   }
   if (base === retiredMarkersBase &&
       fingerprintInputs(retiredMarkersInputs, new URL('../', import.meta.url)) === retiredMarkersFingerprint) {
