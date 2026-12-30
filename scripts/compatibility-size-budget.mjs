@@ -925,7 +925,34 @@ const suspendedTextRows = {
   'default:client-total:react18': { min: 115, gzip: 54 },
 }
 
+const retiredMarkersBase = '13e9098d09e759bf366419a44781d4b46e07a879'
+const retiredMarkersFingerprint = 'e3893c7a2ebded1e67992e5684839084f4438f49b2e9091ec878f60b5d690442'
+const retiredMarkersInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/retire-server-suspense-markers.md',
+]
+const retiredMarkersRows = {
+  'full:dom/client:react19': { min: 48, gzip: 17, brotli: 29 },
+  'full:dom/client:react18': { min: 48, gzip: 16, brotli: 17 },
+  'full:client-total:react19': { min: 48, gzip: 19, brotli: 42 },
+  'full:client-total:react18': { min: 48, gzip: 18, brotli: 53 },
+  'default:dom/client:react19': { min: 50, gzip: 20, brotli: 6 },
+  'default:dom/client:react18': { min: 50, gzip: 21 },
+  'default:client-total:react19': { min: 48, gzip: 20 },
+  'default:client-total:react18': { min: 48, gzip: 19, brotli: 72 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === retiredMarkersBase &&
+      fingerprintInputs(retiredMarkersInputs, new URL('../', import.meta.url)) === retiredMarkersFingerprint) {
+    return retiredMarkersRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === suspendedTextBase &&
       fingerprintInputs(suspendedTextInputs, new URL('../', import.meta.url)) === suspendedTextFingerprint) {
     return suspendedTextRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

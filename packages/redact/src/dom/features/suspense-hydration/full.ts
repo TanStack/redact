@@ -101,6 +101,12 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
         if (pendingBoundary === 3)
             reportServerFailure(fiber);
         recoverBoundaryHydration(fiber, props.children, startMark.parentNode!, startMark, endMark, true);
+        // Client rendering now owns the range. The server failure markers have no retry to coordinate.
+        queueMutation(() => {
+            startMark.remove();
+            endMark.remove();
+        });
+        fiber.b.b = fiber.b.e = null;
         fiber.m = props;
         return;
     }
