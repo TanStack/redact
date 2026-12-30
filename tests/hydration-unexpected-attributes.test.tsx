@@ -111,3 +111,35 @@ it('reports a real extra style attribute', () => {
         error.mockRestore();
     }
 });
+
+it('keeps matching string attributes on custom elements quiet', () => {
+    const container = document.createElement('div');
+    container.innerHTML = '<my-el online="yes"></my-el>';
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+        root = hydrateRoot(container, React.createElement('my-el', { OnLine: 'yes' }));
+        expect(error).not.toHaveBeenCalled();
+    } finally {
+        root?.unmount();
+        error.mockRestore();
+    }
+});
+
+it.each([
+    ['card', 'view-transition-class: auto; view-transition-name: card', false],
+    ['card', 'view-transition-name: card; view-transition-class: auto', true],
+    ['card name', 'view-transition-name: r-Y2FyZCBuYW1l', true],
+])('matches React when checking transition styles for %s (%s)', (name, style, warns) => {
+    const container = document.createElement('div');
+    container.innerHTML = `<div vt-update="auto" vt-name="${name}" style="${style}"></div>`;
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+        root = hydrateRoot(container, <div />);
+        expect(error).toHaveBeenCalledTimes(warns ? 1 : 0);
+    } finally {
+        root?.unmount();
+        error.mockRestore();
+    }
+});

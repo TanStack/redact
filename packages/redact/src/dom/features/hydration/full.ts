@@ -204,8 +204,11 @@ function isHydrationStyleMetadata(el: Element, value: string): boolean {
     if (value === '') return true;
     if (!['vt-share', 'vt-exit', 'vt-enter', 'vt-update'].some(name => el.getAttribute(name))) return false;
     const style = (el as HTMLElement).style;
-    const transition = style?.getPropertyValue('view-transition-name');
-    if (!transition || Array.from(style).some(property => property !== 'view-transition-name' && property !== 'view-transition-class')) return false;
+    if (!style) return false;
+    const nameIndex = style.length - 1;
+    if (style[nameIndex] !== 'view-transition-name' ||
+        (nameIndex !== 0 && (nameIndex !== 1 || style[0] !== 'view-transition-class'))) return false;
+    const transition = style.getPropertyValue('view-transition-name');
     const expected = el.getAttribute('vt-name');
     return expected ? transition === expected : transition.startsWith('_T_');
 }
@@ -213,7 +216,7 @@ function hydrateProps(fiber: Fiber, el: Element, props: Record<string, any>, tag
     if (process.env.NODE_ENV !== 'production' && !props.suppressHydrationWarning) {
         const html = el.namespaceURI === 'http://www.w3.org/1999/xhtml';
         const expected = new Set(Object.keys(props)
-            .filter(key => !isReservedProp(key) && !/^on/i.test(key) &&
+            .filter(key => !isReservedProp(key) && !(key.startsWith('on') && isFunction(props[key])) &&
                 !/^(dangerouslySetInnerHTML|suppressHydrationWarning|suppressContentEditableWarning)$/.test(key))
             .map(key => {
                 const name = attributeName(key, isSvg);

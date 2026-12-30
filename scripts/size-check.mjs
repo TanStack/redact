@@ -273,10 +273,10 @@ const HYDRATION_EXTRA_ATTRIBUTES_SIZE_ALLOWANCE = {
   'redact/dom-client (viewTransitions=stub)': [1, 2],
   'redact/dom-client (context=stub)': [2, 1],
   'redact/dom-client (classComponents=stub)': [4, 5],
-  'redact/dom-client': [0, 1],
-  'client total': [0, 2],
+  'redact/dom-client': [0, 2],
+  'redact/dom-client (portal=stub)': [0, 1],
   'redact/dom-client (memo=stub)': [0, 2],
-  'redact/dom-client (forwardRef=stub)': [0, 2],
+  'redact/dom-client (forwardRef=stub)': [0, 1],
   'redact/dom-client (lazy=stub)': [0, 2],
 }
 
