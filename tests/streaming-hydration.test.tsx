@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import * as React from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
@@ -40,6 +40,36 @@ function executeScriptsIn(container: HTMLElement): void {
 }
 
 describe('streaming hydration', () => {
+  it.each([false, true])('retires server markers after fallback recovery, waiting on client: %s', async wait => {
+    let finishClient!: () => void
+    const ready = new Promise<void>(resolve => { finishClient = resolve })
+    function Content({ server }: { server: boolean }) {
+      if (server) throw new Error('fixture server failure')
+      if (wait) React.use(ready)
+      return <strong>client</strong>
+    }
+    const app = (server: boolean) => (
+      <section><b>before</b><React.Suspense fallback={<i>waiting</i>}><Content server={server} /></React.Suspense><b>after</b></section>
+    )
+    const stream = await renderToReadableStream(app(true), { onError() {} })
+    const container = installContainer(await streamToHtml(stream))
+    const report = vi.fn()
+    const root = hydrateRoot(container, app(false), { onRecoverableError: report })
+    const section = container.querySelector('section')!
+    try {
+      expect(section.textContent).toBe(wait ? 'beforewaitingafter' : 'beforeclientafter')
+      expect([...section.childNodes].filter(node => node.nodeType === Node.COMMENT_NODE)).toEqual([])
+      expect(report).toHaveBeenCalledOnce()
+      finishClient()
+      await vi.waitFor(() => expect(section.textContent).toBe('beforeclientafter'))
+      expect([...section.childNodes].filter(node => node.nodeType === Node.COMMENT_NODE)).toEqual([])
+    } finally {
+      finishClient()
+      root.unmount()
+      container.remove()
+    }
+  })
+
   it('hydrates a resolved boundary against the streamed real content', async () => {
     let resolveData!: (v: string) => void
     const pServer = new Promise<string>((r) => (resolveData = r))
