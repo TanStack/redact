@@ -983,8 +983,8 @@ const hostRemovalRows = {
 }
 
 // Measured #163 portal sibling ordering comparison increases for the exact build inputs.
-const portalSiblingLinksBase = '76d70725957579cffa9baac4501a76de4aaeaf16'
-const portalSiblingLinksFingerprint = '4ed74c82001c2f209fba42123466866ebce85a8ae56d20601c7cd2b7ee6807f9'
+const portalSiblingLinksBase = '6b0e05ff3c00abb9a2aad1760a5296a81e8747bc'
+const portalSiblingLinksFingerprint = 'f274c598c025430afc0c51d2abbbcf0a16a7f200258f8f16087276cdd7bc93dc'
 const portalSiblingLinksInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
