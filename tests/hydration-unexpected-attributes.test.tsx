@@ -84,12 +84,28 @@ it('does not report retained attributes when a descendant hydration mismatch for
 
 it('skips attributes that React excludes from mismatch diagnostics', () => {
     const container = document.createElement('div');
-    container.innerHTML = '<div value="server" checked selected vt-name="item"></div>';
+    container.innerHTML = '<div value="server" checked selected vt-name="item" style=""></div>';
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     let root: ReturnType<typeof hydrateRoot> | undefined;
     try {
         root = hydrateRoot(container, <div />);
         expect(error).not.toHaveBeenCalled();
+    } finally {
+        root?.unmount();
+        error.mockRestore();
+    }
+});
+
+it('reports a real extra style attribute', () => {
+    const container = document.createElement('div');
+    container.innerHTML = '<div style="color:red"></div>';
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+        root = hydrateRoot(container, <div />);
+        expect(error.mock.calls.map(args => args.map(String).join(' '))).toEqual([
+            expect.stringContaining('style="color:red"'),
+        ]);
     } finally {
         root?.unmount();
         error.mockRestore();

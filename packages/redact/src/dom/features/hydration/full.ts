@@ -200,6 +200,15 @@ export function adoptTextDom(fiber: Fiber, parent: Fiber, text: string): boolean
 }
 export const getHydrationCursor = (hostFiber: Fiber): HydrationCursor | undefined => (hostFiber.hc);
 let hydrationProbeDocument: Document | undefined;
+function isHydrationStyleMetadata(el: Element, value: string): boolean {
+    if (value === '') return true;
+    if (!['vt-share', 'vt-exit', 'vt-enter', 'vt-update'].some(name => el.getAttribute(name))) return false;
+    const style = (el as HTMLElement).style;
+    const transition = style?.getPropertyValue('view-transition-name');
+    if (!transition || Array.from(style).some(property => property !== 'view-transition-name' && property !== 'view-transition-class')) return false;
+    const expected = el.getAttribute('vt-name');
+    return expected ? transition === expected : transition.startsWith('_T_');
+}
 function hydrateProps(fiber: Fiber, el: Element, props: Record<string, any>, tag: string, isSvg: boolean): void {
     if (process.env.NODE_ENV !== 'production' && !props.suppressHydrationWarning) {
         const html = el.namespaceURI === 'http://www.w3.org/1999/xhtml';
@@ -215,7 +224,8 @@ function hydrateProps(fiber: Fiber, el: Element, props: Record<string, any>, tag
         } else if ((tag === 'button' || tag === 'input') && isFunction(props.formAction)) {
             for (const name of ['name', 'formenctype', 'formmethod', 'formtarget']) expected.add(name);
         }
-        const extra = Array.from(el.attributes).filter(({ name }) => !expected.has(name) &&
+        const extra = Array.from(el.attributes).filter(({ name, value }) => !expected.has(name) &&
+            !(name === 'style' && isHydrationStyleMetadata(el, value)) &&
             !/^(value|checked|selected|vt-(name|update|enter|exit|share|parent-enter|parent-exit))$/i.test(name) &&
             !(props.precedence && /^(style|link)$/.test(tag) && /^(data-precedence|data-href)$/.test(name)));
         if (extra.length) {
