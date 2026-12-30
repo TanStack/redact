@@ -201,6 +201,24 @@ export function adoptTextDom(fiber: Fiber, parent: Fiber, text: string): boolean
 export const getHydrationCursor = (hostFiber: Fiber): HydrationCursor | undefined => (hostFiber.hc);
 let hydrationProbeDocument: Document | undefined;
 function hydrateProps(fiber: Fiber, el: Element, props: Record<string, any>, tag: string, isSvg: boolean): void {
+    if (process.env.NODE_ENV !== 'production' && !props.suppressHydrationWarning) {
+        const expected = new Set(Object.keys(props)
+            .filter(key => !isReservedProp(key) && !/^on/i.test(key) &&
+                !/^(dangerouslySetInnerHTML|suppressHydrationWarning|suppressContentEditableWarning)$/.test(key))
+            .map(key => attributeName(key, isSvg)));
+        if (tag === 'form' && isFunction(props.action)) {
+            for (const name of ['enctype', 'method', 'target']) expected.add(name);
+        } else if ((tag === 'button' || tag === 'input') && isFunction(props.formAction)) {
+            for (const name of ['name', 'formenctype', 'formmethod', 'formtarget']) expected.add(name);
+        }
+        const extra = Array.from(el.attributes).filter(({ name }) => !expected.has(name) &&
+            !isHydrationFormProp(tag, name) &&
+            !(props.precedence && /^(style|link)$/.test(tag) && /^(data-precedence|data-href)$/.test(name)));
+        if (extra.length) {
+            const attributes = extra.map(({ name, value }) => `${name}=${JSON.stringify(value)}`);
+            console.error(`Hydration found unexpected attributes on <${tag}>: ${attributes.join(', ')}. The existing attributes were retained.`);
+        }
+    }
     const recoverInPlace = canRecoverHydrationPropMismatch(el, tag);
     let expected: Element | undefined;
     for (const k in props) {
