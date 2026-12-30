@@ -1,5 +1,11 @@
 # @tanstack/redact
 
+## 0.5.7
+
+### Patch Changes
+
+- Keep React Aria collections working when their portal children reorder. ([#253](https://github.com/TanStack/redact/pull/253))
+
 ## 0.5.6
 
 ### Patch Changes
