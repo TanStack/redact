@@ -982,7 +982,46 @@ const hostRemovalRows = {
   'nano:client-total:react18': { min: 93, gzip: 33, brotli: 28 },
 }
 
+// Measured #163 portal sibling ordering comparison increases for the exact build inputs.
+const portalSiblingLinksBase = '6b0e05ff3c00abb9a2aad1760a5296a81e8747bc'
+const portalSiblingLinksFingerprint = 'f274c598c025430afc0c51d2abbbcf0a16a7f200258f8f16087276cdd7bc93dc'
+const portalSiblingLinksInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/portal-sibling-links.md',
+]
+const portalSiblingLinksRows = {
+  'full:dom/index:react19': { min: 243, gzip: 77, brotli: 69 },
+  'full:dom/index:react18': { min: 243, gzip: 76, brotli: 78 },
+  'full:dom/client:react19': { min: 243, gzip: 80, brotli: 139 },
+  'full:dom/client:react18': { min: 243, gzip: 79, brotli: 23 },
+  'full:client-total:react19': { min: 243, gzip: 81, brotli: 53 },
+  'full:client-total:react18': { min: 243, gzip: 79, brotli: 83 },
+  'default:dom/index:react19': { min: 243, gzip: 76, brotli: 52 },
+  'default:dom/index:react18': { min: 243, gzip: 76, brotli: 1 },
+  'default:dom/client:react19': { min: 243, gzip: 96, brotli: 78 },
+  'default:dom/client:react18': { min: 243, gzip: 103, brotli: 38 },
+  'default:client-total:react19': { min: 245, gzip: 89, brotli: 21 },
+  'default:client-total:react18': { min: 245, gzip: 87, brotli: 85 },
+  'nano:dom/index:react19': { min: 243, gzip: 96, brotli: 90 },
+  'nano:dom/index:react18': { min: 243, gzip: 98, brotli: 100 },
+  'nano:dom/client:react19': { min: 243, gzip: 92, brotli: 71 },
+  'nano:dom/client:react18': { min: 243, gzip: 92, brotli: 122 },
+  'nano:client-total:react19': { min: 243, gzip: 100, brotli: 82 },
+  'nano:client-total:react18': { min: 243, gzip: 97, brotli: 77 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === portalSiblingLinksBase &&
+      fingerprintInputs(portalSiblingLinksInputs, new URL('../', import.meta.url)) === portalSiblingLinksFingerprint) {
+    const value = portalSiblingLinksRows[[row.profile, row.entry, row.target].join(':')]?.[metric]
+    return typeof value === 'number' ? value : 0
+  }
   if (base === hostRemovalBase &&
       fingerprintInputs(hostRemovalInputs, new URL('../', import.meta.url)) === hostRemovalFingerprint) {
     const value = hostRemovalRows[[row.profile, row.entry, row.target].join(':')]?.[metric]

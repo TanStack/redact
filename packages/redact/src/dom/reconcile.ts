@@ -457,6 +457,16 @@ function sameType(fiber: Fiber, child: Exclude<NormalizedChild, null>): boolean 
 // rerenders of the memoized fiber itself (hook update / subscribed store),
 // where props haven't changed by definition.
 export const getForceRerenderingFiber = (): Fiber | null => (forceRerenderingFiber);
+function precedesSibling(node: Node, sibling: Node): boolean {
+    if (node.compareDocumentPosition)
+        return !!(node.compareDocumentPosition(sibling) & 4);
+    // React Aria collection nodes expose sibling links without implementing Node.
+    for (let next = node.nextSibling; next; next = next.nextSibling) {
+        if (next === sibling)
+            return true;
+    }
+    return false;
+}
 function placeDomsInOrder(doms: Node[], domParent: Node): void {
     // Document siblings can be projected into head or body by the HTML parser.
     // Keep them in their physical container when their logical parent is Document.
@@ -501,7 +511,7 @@ function placeDomsInOrder(doms: Node[], domParent: Node): void {
     for (let i = doms.length - 1; i >= 0; i--) {
         const d = doms[i]!;
         const targetNext: Node | null = doms[i + 1] ?? null;
-        if (d.parentNode !== domParent || (targetNext && !(d.compareDocumentPosition(targetNext) & 4))) {
+        if (d.parentNode !== domParent || (targetNext && !precedesSibling(d, targetNext))) {
             domParent.insertBefore(d, targetNext);
         }
     }
@@ -1084,7 +1094,8 @@ export function renderNode(fiber: Fiber): void {
         fiber.type = resolveRefreshType(fiber.type);
     }
     // Stable JSX can keep component work while independently queued descendants run.
-    if (fiber.t === FiberTag.Function && fiber.m !== null && fiber.v === fiber.m && !fiber.g && fiber !== forceRerenderingFiber &&
+    if ((fiber.t === FiberTag.Function || (fiber.t === FiberTag.ForwardRef && !fiber.ref && !fiber.v?.ref)) &&
+        fiber.m !== null && fiber.v === fiber.m && !fiber.g && fiber !== forceRerenderingFiber &&
         !(supportsHydration && currentRoot?.h) && !fiber.ad && !CAPABILITIES.o?.(fiber) &&
         (process.env.NODE_ENV === 'production' || !isRefreshing(fiber))) {
         renderPendingChildren(fiber);
@@ -1174,7 +1185,12 @@ export function reconcile(parent: Fiber, newChildren: NormalizedChild[]): void {
                 fiber.type = child.type;
                 fiber.v = child.props;
                 if (process.env.NODE_ENV !== 'production') rememberDevToolsFiber(fiber, child);
-                fiber.ref = (child as any).ref ?? null;
+                const ref = child.ref ?? null;
+                // A React 18 ref can change independently of the props object.
+                if (fiber.ref && !ref &&
+                    (fiber.t === FiberTag.ForwardRef || fiber.t === FiberTag.Lazy || fiber.t === FiberTag.Memo))
+                    fiber.g = true;
+                fiber.ref = ref;
             }
         }
         fiber.ix = i;

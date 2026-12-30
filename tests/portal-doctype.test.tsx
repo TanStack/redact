@@ -16,7 +16,7 @@
  *    and viewport-relative positioning (Floating UI middleware, sticky
  *    elements) collapses.
  */
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { createPortal } from 'react-dom'
@@ -56,6 +56,102 @@ describe('createPortal renders into target container', () => {
     expect(container.querySelector('em[data-testid="portal-child"]')).toBeNull()
 
     document.body.removeChild(portalHost)
+  })
+
+  it('allocates portal elements and text using the target document', async () => {
+    const owner = document.implementation.createHTMLDocument()
+    const createElement = vi.spyOn(owner, 'createElement')
+    const createTextNode = vi.spyOn(owner, 'createTextNode')
+    const root = createRoot(setup())
+    root.render(createPortal(<strong>portal text</strong>, owner.body))
+    await Promise.resolve()
+
+    expect(createElement).toHaveBeenCalledWith('strong')
+    expect(createTextNode).toHaveBeenCalledWith('portal text')
+    expect(owner.body.innerHTML).toBe('<strong>portal text</strong>')
+    root.unmount()
+  })
+
+  it('reorders portal siblings that only expose sibling links', async () => {
+    const target = document.createElement('div')
+    const root = createRoot(setup())
+    function view(order: string[]) {
+      return createPortal(order.map(id => <span key={id}>{id}</span>), target)
+    }
+    root.render(view(['a', 'b', 'c']))
+    await Promise.resolve()
+    for (const child of target.children) {
+      Object.defineProperty(child, 'compareDocumentPosition', { value: undefined })
+    }
+
+    root.render(view(['c', 'b', 'a']))
+    await Promise.resolve()
+    expect(target.textContent).toBe('cba')
+    root.unmount()
+  })
+
+  it('bails out of stable ref-free forwardRef props while updating dirty children', async () => {
+    const container = setup()
+    const root = createRoot(container)
+    let renders = 0
+    function Child() {
+      const [count, setCount] = React.useState(0)
+      return <button onClick={() => setCount(count + 1)}>{count}</button>
+    }
+    const Wrapper = React.forwardRef<HTMLDivElement>(function Wrapper(_props, ref) {
+      renders++
+      return <div ref={ref}><Child /></div>
+    })
+    const stable = <Wrapper />
+    root.render(<section>{stable}</section>)
+    await Promise.resolve()
+    root.render(<section>{stable}</section>)
+    await Promise.resolve()
+    expect(renders).toBe(1)
+    container.querySelector('button')!.click()
+    await Promise.resolve()
+    expect(container.querySelector('button')?.textContent).toBe('1')
+    expect(renders).toBe(1)
+    root.unmount()
+  })
+
+  it('clears a legacy forwardRef when the element keeps its props object', async () => {
+    const root = createRoot(setup())
+    const ref = React.createRef<HTMLDivElement>()
+    const Wrapper = React.forwardRef<HTMLDivElement>(function Wrapper(_props, ref) {
+      return <div ref={ref} />
+    })
+    const element = <Wrapper />
+    root.render({ ...element, ref })
+    await Promise.resolve()
+    expect(ref.current?.tagName).toBe('DIV')
+
+    root.render(element)
+    await Promise.resolve()
+    expect(ref.current).toBeNull()
+    root.unmount()
+  })
+
+  it('clears a legacy ref from a resolved lazy forwardRef with stable props', async () => {
+    const root = createRoot(setup())
+    const ref = React.createRef<HTMLDivElement>()
+    const Forwarded = React.forwardRef<HTMLDivElement>(function Forwarded(_props, ref) {
+      return <div ref={ref} />
+    })
+    const Wrapper = React.lazy(() => Promise.resolve({ default: Forwarded }))
+    const element = <Wrapper />
+    const render = (child: React.ReactNode) =>
+      <React.Suspense fallback={null}>{child}</React.Suspense>
+
+    try {
+      root.render(render({ ...element, ref }))
+      await vi.waitFor(() => expect(ref.current?.tagName).toBe('DIV'))
+      root.render(render(element))
+      await Promise.resolve()
+      expect(ref.current).toBeNull()
+    } finally {
+      root.unmount()
+    }
   })
 
   it('unmounts portal children when the parent stops rendering them', async () => {
