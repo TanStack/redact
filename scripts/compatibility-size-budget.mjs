@@ -847,8 +847,8 @@ const unnamedViewTransitionIdsRows = {
 }
 
 // Measured transition error recovery fix, scoped to the exact comparison inputs.
-const transitionErrorBase = '4fea1a67bdd0272eb297e46476babc5faee04079'
-const transitionErrorFingerprint = 'e40f1daf3fecf3554b5ab2c71d8e54eb85fedf9893f94d46df05402fa512e665'
+const transitionErrorBase = '6f0989bab7ca1bdca9a861bb640efd217d50b9b4'
+const transitionErrorFingerprint = '9d87042b059a73647313d27da627bc3d58a83a57cdab0ab12272905276e2ec28'
 const transitionErrorInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
