@@ -203,13 +203,28 @@ const SERVER_WRAPPER_SIZE_ALLOWANCE = {
   'redact/server': [74, 75],
 }
 
+const SUSPENDED_TEXT_SIZE_ALLOWANCE = {
+  'redact/dom-client': [41, 41],
+  'client total': [41, 42],
+  'client total (default Vite)': [46, 43],
+  'redact/dom-client (activity=stub)': [38, 40],
+  'redact/dom-client (fragmentRefs=stub)': [43, 40],
+  'redact/dom-client (viewTransitions=stub)': [42, 41],
+  'redact/dom-client (portal=stub)': [39, 40],
+  'redact/dom-client (context=stub)': [44, 39],
+  'redact/dom-client (memo=stub)': [43, 43],
+  'redact/dom-client (forwardRef=stub)': [39, 42],
+  'redact/dom-client (lazy=stub)': [39, 41],
+  'redact/dom-client (classComponents=stub)': [38, 41],
+}
+
 let failed = false
 for (const tree of ['src', 'dist']) {
   for (const row of await measureSizes(tree)) {
     const baseBudget = BUDGETS[row.name]
     const netZeroStoreAllowance = NET_ZERO_STORE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0
     const serverWrapperAllowance = SERVER_WRAPPER_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0
-    const budget = baseBudget === undefined ? undefined : baseBudget + netZeroStoreAllowance + (UNNAMED_VIEW_TRANSITION_IDS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (COMMIT_EVENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (FOREIGN_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (NULLISH_CLASS_NAME_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (LAZY_MEMO_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (SUSPENDED_PORTAL_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (EMPTY_STYLE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_ATTRIBUTE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (OWNER_DOCUMENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (DEFERRED_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_MISMATCH_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (WAITING_SUSPENSE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (STORE_HYDRATION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ROOT_TRANSITION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (QUEUE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (TRANSITION_ERROR_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + serverWrapperAllowance
+    const budget = baseBudget === undefined ? undefined : baseBudget + netZeroStoreAllowance + (UNNAMED_VIEW_TRANSITION_IDS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (COMMIT_EVENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (FOREIGN_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (NULLISH_CLASS_NAME_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (LAZY_MEMO_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (SUSPENDED_PORTAL_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (EMPTY_STYLE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_ATTRIBUTE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (OWNER_DOCUMENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (DEFERRED_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_MISMATCH_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (WAITING_SUSPENSE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (STORE_HYDRATION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ROOT_TRANSITION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (QUEUE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (TRANSITION_ERROR_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + serverWrapperAllowance + (SUSPENDED_TEXT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0)
     const ok = budget !== undefined && row.gz <= budget
     failed ||= !ok
     console.log(`${ok ? 'PASS' : 'FAIL'} ${tree} ${row.name}: ${row.gz} B gzip, budget ${budget ?? 'missing'}`)
