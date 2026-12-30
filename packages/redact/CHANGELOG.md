@@ -1,5 +1,11 @@
 # @tanstack/redact
 
+## 0.5.3
+
+### Patch Changes
+
+- Fix a render loop when an error boundary catches an error during a transition while a sibling suspends. ([#243](https://github.com/TanStack/redact/pull/243))
+
 ## 0.5.2
 
 ### Patch Changes
