@@ -291,7 +291,7 @@ function walkHost(
     if (isInput && (k === 'defaultValue' || k === 'defaultChecked')) continue
     if (isSelect && (k === 'value' || k === 'defaultValue')) continue
     if (isOption && k === 'selected') continue
-    opts.emit(attrToHtml(k, props[k], isSvg))
+    opts.emit(attrToHtml(k, props[k], isSvg, props))
   }
   if (inputValueAttr !== undefined) {
     opts.emit(attrToHtml('value', inputValueAttr, isSvg))

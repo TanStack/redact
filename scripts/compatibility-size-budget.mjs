@@ -880,9 +880,9 @@ const transitionErrorRows = {
   'nano:client-total:react18': { min: 46, gzip: 11, brotli: 17 },
 }
 
-// Measured server alias costs on main after #243.
-const trueAliasBase = 'ac241104a0e3b741e800f1681a8e60752190be34'
-const trueAliasFingerprint = '35eeeab383225124a22d310887e92c5142afe900a440da9c27853f153d61364c'
+// Measured server alias costs on main after 0.5.3.
+const trueAliasBase = 'd9c6e8d1f2476dac2bc3df2701bccd30914ba754'
+const trueAliasFingerprint = '439d21ba9544846a799673efc14e4e41ce6e1948b0ebf4c45f2c5d77bc304551'
 const trueAliasInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
@@ -894,8 +894,8 @@ const trueAliasInputs = [
   '.changeset/true-class-label-aliases.md',
 ]
 const trueAliasRows = {
-  react19: { min: 70, gzip: 21, brotli: 43 },
-  react18: { min: 70, gzip: 21, brotli: 35 },
+  react19: { min: 135, gzip: 46, brotli: 54 },
+  react18: { min: 135, gzip: 46, brotli: 40 },
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {

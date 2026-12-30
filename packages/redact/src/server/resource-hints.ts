@@ -45,7 +45,7 @@ function markup(resource: Resource, late: boolean): string {
   for (const name in props) {
     if (name === 'precedence' || late && name === 'data-precedence') continue
     const value = name === 'href' || name === 'src' ? resourceURL(props[name]!) : props[name]!
-    output += attrToHtml(name, value).replace(/'/g, '&#x27;')
+    output += attrToHtml(name, value, false, props).replace(/'/g, '&#x27;')
   }
   return output + (script ? '></script>' : '/>')
 }

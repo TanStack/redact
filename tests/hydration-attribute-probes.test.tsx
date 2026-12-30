@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as React from 'react'
-import { hydrateRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
+import { flushSync } from 'react-dom'
 import { renderToString } from 'react-dom/server'
 import * as commit from '../packages/redact/src/dom/commit'
 
@@ -61,6 +62,32 @@ describe('hydration attribute comparison', () => {
     expect(container.firstChild).toBe(original)
     expect(errors).toEqual([])
     expect(warning).not.toHaveBeenCalled()
+  })
+
+  it('hydrates the same class as a fresh mount when both aliases are present', () => {
+    const element = React.createElement('div', { className: true, class: '' })
+    const fresh = document.createElement('div')
+    const freshRoot = createRoot(fresh)
+    cleanup.push(() => freshRoot.unmount())
+    flushSync(() => freshRoot.render(element))
+    expect(fresh.firstElementChild?.getAttribute('class')).toBe('')
+
+    const { original, container } = fixture(element).hydrate()
+    expect(container.firstChild).toBe(original)
+    expect((original as Element).getAttribute('class')).toBe('')
+  })
+
+  it('hydrates the same label target as a fresh mount when both aliases are present', () => {
+    const element = React.createElement('label', { htmlFor: true, for: '' })
+    const fresh = document.createElement('div')
+    const freshRoot = createRoot(fresh)
+    cleanup.push(() => freshRoot.unmount())
+    flushSync(() => freshRoot.render(element))
+    expect(fresh.firstElementChild?.getAttribute('for')).toBe('')
+
+    const { original, container } = fixture(element).hydrate()
+    expect(container.firstChild).toBe(original)
+    expect((original as Element).getAttribute('for')).toBe('')
   })
 
   it('keeps SVG attribute names and boolean string values', () => {

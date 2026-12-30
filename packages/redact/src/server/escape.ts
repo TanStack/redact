@@ -44,7 +44,7 @@ export const VOID_ELEMENTS = new Set([
 
 export const RAW_TEXT_ELEMENTS = new Set(['script', 'style'])
 
-export function attrToHtml(name: string, value: unknown, isSvg = false): string {
+export function attrToHtml(name: string, value: unknown, isSvg = false, props?: Record<string, unknown>): string {
   if (
     name === 'children' ||
     name === 'key' ||
@@ -73,7 +73,8 @@ export function attrToHtml(name: string, value: unknown, isSvg = false): string 
 
   if (value === false) return ''
   // Match the client string aliases without changing false-value omission.
-  if (value === true && /^(className|class|htmlFor)$/.test(name)) return ` ${htmlName}="true"`
+  // A paired alias keeps the empty output, which matches a fresh client mount more often.
+  if (value === true && /^(className|class|htmlFor)$/.test(name) && !(name == 'htmlFor' ? 'for' in props! : 'class' in props! && 'className' in props!)) return ` ${htmlName}="true"`
 
   if (value === true || BOOLEAN_ATTRS.test(htmlName)) {
     return value ? ` ${htmlName}=""` : ''
