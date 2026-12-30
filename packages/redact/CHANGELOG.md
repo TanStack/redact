@@ -1,5 +1,11 @@
 # @tanstack/redact
 
+## 0.5.5
+
+### Patch Changes
+
+- Remove server Suspense markers once the client takes over a boundary that failed on the server. ([#241](https://github.com/TanStack/redact/pull/241))
+
 ## 0.5.4
 
 ### Patch Changes
