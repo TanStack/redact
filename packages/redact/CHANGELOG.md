@@ -1,5 +1,13 @@
 # @tanstack/redact
 
+## 0.5.6
+
+### Patch Changes
+
+- Keep updates in other roots moving when removing a DOM node fails, and report the error to the nearest boundary or the affected root. ([#237](https://github.com/TanStack/redact/pull/237))
+
+  Report each failed DOM removal to the same error boundary when several fail during one update.
+
 ## 0.5.5
 
 ### Patch Changes
