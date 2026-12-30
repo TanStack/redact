@@ -269,13 +269,16 @@ const PORTAL_SIBLING_LINKS_SIZE_ALLOWANCE = {
 
 // Measured production gzip changes for the development hydration diagnostic.
 const HYDRATION_EXTRA_ATTRIBUTES_SIZE_ALLOWANCE = {
-  'client total (default Vite)': [2, 1],
-  'redact/dom-client (viewTransitions=stub)': [2, 0],
-  'redact/dom-client': [0, 1],
-  'redact/dom-client (fragmentRefs=stub)': [0, 1],
-  'redact/dom-client (portal=stub)': [0, 2],
+  'redact/dom-client (fragmentRefs=stub)': [2, 1],
+  'redact/dom-client (viewTransitions=stub)': [1, 0],
+  'redact/dom-client (classComponents=stub)': [4, 5],
+  'redact/dom-client': [0, 5],
+  'client total': [0, 1],
+  'redact/dom-client (portal=stub)': [0, 3],
+  'redact/dom-client (context=stub)': [0, 1],
   'redact/dom-client (memo=stub)': [0, 2],
-  'redact/dom-client (classComponents=stub)': [0, 5],
+  'redact/dom-client (forwardRef=stub)': [0, 6],
+  'redact/dom-client (lazy=stub)': [0, 2],
 }
 
 let failed = false

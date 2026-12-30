@@ -4,7 +4,7 @@ import { expect, it, vi } from 'vitest';
 
 function hydrateDocument(extra: boolean, suppress = false) {
     const doc = new DOMParser().parseFromString(
-        '<!doctype html><html lang="en" class="app"><head></head><body><main>Home</main></body></html>',
+        '<!doctype html><html lang="en" class="app" data-something="matching"><head></head><body><main>Home</main></body></html>',
         'text/html',
     );
     const original = doc.documentElement;
@@ -15,7 +15,7 @@ function hydrateDocument(extra: boolean, suppress = false) {
     try {
         root = hydrateRoot(
             doc,
-            <html lang="en" className="app" suppressHydrationWarning={suppress}>
+            <html lang="en" className="app" data-someThing="matching" suppressHydrationWarning={suppress}>
                 <head />
                 <body><main>Home</main></body>
             </html>,
@@ -57,6 +57,39 @@ it('does not warn for Server Action form and button transport attributes', () =>
         root = hydrateRoot(doc, <html><head /><body><form action={() => {}}><button formAction={() => {}}>Submit</button></form></body></html>);
         expect(error).not.toHaveBeenCalled();
         expect(doc.querySelector('button')?.getAttribute('name')).toBe('$ACTION_REF_1');
+    } finally {
+        root?.unmount();
+        error.mockRestore();
+    }
+});
+
+it('does not report retained attributes when a descendant hydration mismatch forces recovery', () => {
+    const container = document.createElement('div');
+    container.innerHTML = '<div data-extra="yes"><b>server</b></div>';
+    const original = container.firstChild;
+    const recoverable = vi.fn();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+        root = hydrateRoot(container, <div><b>client</b></div>, { onRecoverableError: recoverable });
+        expect(recoverable).toHaveBeenCalled();
+        expect(container.textContent).toBe('client');
+        expect(container.firstChild).not.toBe(original);
+        expect(error).not.toHaveBeenCalled();
+    } finally {
+        root?.unmount();
+        error.mockRestore();
+    }
+});
+
+it('skips attributes that React excludes from mismatch diagnostics', () => {
+    const container = document.createElement('div');
+    container.innerHTML = '<div value="server" checked selected vt-name="item"></div>';
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+        root = hydrateRoot(container, <div />);
+        expect(error).not.toHaveBeenCalled();
     } finally {
         root?.unmount();
         error.mockRestore();
