@@ -70,6 +70,26 @@ describe('captureOwnerStack', () => {
     expect(values.cleanup).toContain('at Parent')
     expect(captureOwnerStack()).toBeNull()
   })
+  it('drops owner metadata for removed descendants while their DOM nodes are retained', async () => {
+    function App({ show }: { show: boolean }) {
+      return <main>{show && <section><input /></section>}<button>Keep</button></main>
+    }
+    const { root, container } = mount(<App show />)
+    await act(() => root.render(<App show />))
+    const removed = container.querySelector('input')!
+    const retained = container.querySelector('button')!
+    const retainedOwner = devToolsMetadata.hosts.get(retained)
+    expect(devToolsMetadata.hosts.has(removed)).toBe(true)
+    expect(retainedOwner).toBeDefined()
+
+    await act(() => root.render(<App show={false} />))
+
+    expect(container.contains(removed)).toBe(false)
+    expect(devToolsMetadata.hosts.has(removed)).toBe(false)
+    expect(container.querySelector('button')).toBe(retained)
+    expect(devToolsMetadata.hosts.get(retained)).toBe(retainedOwner)
+  })
+
   it('preserves the failed component creators in root and boundary error handlers', () => {
     const values: Record<string, string | null> = {}
     function Broken(): any { throw new Error('owner stack failure') }
