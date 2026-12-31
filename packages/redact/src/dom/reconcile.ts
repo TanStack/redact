@@ -1253,7 +1253,8 @@ export function hasPendingFiber(fiber: Fiber): boolean {
 }
 function renderChildChain(parent: Fiber): void {
     visitChildren(parent, renderNode, undefined, true);
-    while (parent.t !== FiberTag.Host && parent.t !== FiberTag.Root && parent.t !== FiberTag.Portal)
+    while (parent.t !== FiberTag.Host && parent.t !== FiberTag.Root && parent.t !== FiberTag.Portal &&
+        !(parent.t === FiberTag.Suspense && parent.b?.w && parent.b.w !== true))
         parent = parent.p!;
     queuePlacement(parent);
 }
@@ -1266,9 +1267,9 @@ export function discardPendingEffects(root: FiberRoot): void {
 }
 export function commitPlacements(parents: Iterable<Fiber>): void {
     for (const parent of [...new Set(parents)].sort((a, b) => fiberDepth(b) - fiberDepth(a))) {
-        if (parent.u || parent.pd)
+        if (parent.u || parent.pd || (parent.t === FiberTag.Suspense && (!parent.b?.w || parent.b.w === true)))
             continue;
-        const domParent = parent.t === FiberTag.Host ? parent.n! : parent.t === FiberTag.Portal ? parent.v.container : parent.r!.c;
+        const domParent = parent.t === FiberTag.Host ? parent.n! : parent.t === FiberTag.Portal ? parent.v.container : parent.t === FiberTag.Suspense ? parent.b.w : parent.r!.c;
         const doms: Node[] = [];
         visitChildren(parent, collectHostDoms, doms, true);
         placeDomsInOrder(doms, domParent);

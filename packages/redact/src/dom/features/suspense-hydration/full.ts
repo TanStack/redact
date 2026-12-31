@@ -163,6 +163,7 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
     // Pending: fallback DOM lives inside <div id="B:ID">. Hydrate the fallback
     // React subtree against that div's children.
     const bDiv = document.getElementById(`B:${id}`);
+    fiber.b.w = bDiv ?? true;
     try {
         if (bDiv) {
             setHydrationCursor(fiber, new HydrationCursor(bDiv));
@@ -181,8 +182,6 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
     finally {
         clearHydrationCursor(fiber);
     }
-    // The server range remains owned even when its fallback has child fibers.
-    fiber.b.w = true;
     advanceCursorPast(fiber.p!, endMark);
     const dispose = (globalThis as any).$RH?.(id, () => {
         if (!fiber.u && !fiber.pd) rehydrateBoundary(fiber);

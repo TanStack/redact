@@ -28,7 +28,7 @@ interface SuspenseState {
     b?: Comment;
     e?: Comment;
     r?: any;
-    w?: boolean;
+    w?: true | HTMLElement;
     x?: () => void;
     u?: boolean;
     // Re-suspend preservation:
@@ -158,6 +158,7 @@ export function renderSuspense(fiber: Fiber): void {
                 fiber.m = props;
                 return;
             }
+            if (state.w !== true) renderContextConsumers(fiber);
             state.r = props.children;
             fiber.m = props;
             return;

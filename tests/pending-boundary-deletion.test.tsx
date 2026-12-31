@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { Suspense, useLayoutEffect, useState } from 'react'
+import { Suspense, createContext, use, useContext, useLayoutEffect, useState } from 'react'
 import { hydrateRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import { renderToReadableStream } from 'react-dom/server'
@@ -178,4 +178,59 @@ it('releases a pending reveal when the boundary retargets to a child that throws
   expect(uncaught).toHaveBeenCalled()
   root.unmount()
   expect(Object.keys(registrations)).toEqual([])
+})
+
+it.each(['context', 'state'] as const)('can update the root of a hydrated pending fallback through %s', async update => {
+  const Theme = createContext(false)
+  let show!: () => void
+  function Fallback() {
+    const visible = useContext(Theme)
+    const [active, setActive] = useState(false)
+    show = () => setActive(true)
+    return visible || active ? <b>NEW</b> : null
+  }
+  let resolve!: () => void
+  const pending = new Promise<void>(ready => { resolve = ready })
+  function Child() {
+    use(pending)
+    return <strong>READY</strong>
+  }
+  const child = <Child />
+  const fallback = <Fallback />
+  const tree = (visible: boolean) =>
+    <Theme.Provider value={visible}>
+      <main><Suspense fallback={fallback}>{child}</Suspense><em>STAYS</em></main>
+    </Theme.Provider>
+  const stream = await renderToReadableStream(tree(false))
+  const reader = stream.getReader()
+  cleanup.push(() => { void reader.cancel() })
+  const decoder = new TextDecoder()
+  const shell = decoder.decode((await reader.read()).value)
+  const container = document.createElement('div')
+  container.innerHTML = shell
+  document.body.append(container)
+  cleanup.push(() => container.remove())
+  for (const script of container.querySelectorAll('script')) new Function(script.textContent!)()
+  const root = hydrateRoot(container, tree(false), { onRecoverableError() {} })
+  cleanup.push(() => root.unmount())
+  expect(container.querySelector('main')?.textContent).toBe('STAYS')
+  flushSync(update === 'context' ? () => root.render(tree(true)) : show)
+  expect(container.querySelector('main')?.textContent).toBe('NEWSTAYS')
+  expect(container.querySelector('[id="B:0"] > b')?.textContent).toBe('NEW')
+
+  resolve()
+  let tail = ''
+  for (;;) {
+    const chunk = await reader.read()
+    if (chunk.done) break
+    tail += decoder.decode(chunk.value, { stream: true })
+  }
+  tail += decoder.decode()
+  const transport = document.createElement('div')
+  transport.innerHTML = tail
+  document.body.append(transport)
+  cleanup.push(() => transport.remove())
+  for (const script of transport.querySelectorAll('script')) new Function(script.textContent!)()
+  expect(container.querySelector('main')?.textContent).toBe('READYSTAYS')
+  expect(container.querySelector('[id="B:0"]')).toBeNull()
 })
