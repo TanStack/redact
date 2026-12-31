@@ -15,6 +15,14 @@
  *
  * Client hydration calls $RH(ID, cb) to register a callback invoked once the
  * boundary has been revealed (or immediately, if it was already revealed).
+ * The returned function cancels the reveal if the client finishes first.
+ * The client commits primary nodes beside the fallback wrapper. Drop that
+ * wrapper as a unit so pending reveals inside the old fallback retire too.
+ * The callback stays on the wrapper, so detached fallbacks cannot retain
+ * their nested callbacks through the bootstrap runtime. A late chunk can
+ * still carry styles used by the client's primary content. A custom element
+ * can synchronously commit client content while a reveal moves server nodes.
+ * In that case remove only server nodes this reveal already inserted.
  *
  * Early-event buffering: before the main bundle is parsed, we attach capture
  * listeners for a small set of interactive events and push them into a buffer.
@@ -24,7 +32,7 @@ import { escapeAttr } from './escape'
 
 export const BOUNDARY_REVEAL_RUNTIME =
   `(function(){` +
-    `var c={},r=new Map;` +
+    `var r=new Map;` +
     `function place(n,v){` +
       `var a=document.head.querySelectorAll('link[rel="stylesheet"][data-precedence],style[data-precedence]'),t=a.length?a[a.length-1]:null,p=t;` +
       `for(var k=0;k<a.length;k++){if(a[k].getAttribute("data-precedence")===v)p=a[k];else if(p!==t)break}` +
@@ -32,22 +40,26 @@ export const BOUNDARY_REVEAL_RUNTIME =
     `}` +
     `function load(n,e){return new Promise(function(y,x){n.onload=function(){e.p=null;y()};n.onerror=function(){e.p=null;x()}})}` +
     `window.$RH=function(i,f){` +
-      `if(!document.getElementById("B:"+i))f();` +
-      `else{c[i]=f;return function(){if(c[i]===f)delete c[i]}}` +
+      `var b=document.getElementById("B:"+i);if(!b){f();return}` +
+      `var m=b.previousSibling;b.$RH=f;return function(retire){if(b.$RH!==f)return;` +
+        `if(!retire){delete b.$RH;return}b.$RH=null;` +
+        `if(m&&m.nodeType===8)m.data="$"+i;` +
+        `b.remove()};` +
     `};` +
     `window.$RC=function(i){` +
-      `var s=document.getElementById("S:"+i),b=document.getElementById("B:"+i);` +
-      `if(!b){delete c[i];if(s)s.remove();return}if(!s)return;` +
+      `var s=document.getElementById("S:"+i);` +
+      // A retired boundary's late styles still belong to the document.
+      `if(!s)return;` +
       `var a=document.querySelectorAll('body link[rel="stylesheet"][data-precedence],body style[data-precedence]');` +
       `for(var j=0;j<a.length;j++){` +
         `var n=a[j];if(n.getAttribute("media")==="not all")n.removeAttribute("media");place(n,n.getAttribute("data-precedence"));` +
       `}` +
-      `var p=b.parentNode,m=b.previousSibling;` +
-      `while(s.firstChild)p.insertBefore(s.firstChild,b);` +
-      `s.parentNode.removeChild(s);` +
-      `p.removeChild(b);` +
+      `var b=document.getElementById("B:"+i);if(!b){s.remove();return}var m=b.previousSibling,p=b.parentNode,a=[];` +
+      `for(var n of Array.from(s.childNodes)){if(b.parentNode!==p)break;if(n.parentNode===s){a.push(n);b.before(n)}}` +
+      `s.remove();var lost=b.parentNode!==p;b.remove();` +
+      `if(lost||b.$RH===null){a.forEach(n=>n.parentNode===p&&n.remove());return}` +
       `if(m&&m.nodeType===8)m.data="$"+i;` +
-      `if(c[i]){var f=c[i];delete c[i];f()}` +
+      `if(b.$RH){var f=b.$RH;delete b.$RH;f()}` +
     `};` +
     `window.$RL=function(i,d){` +
       `var w=[];for(var j=0;j<d.length;j++){` +
@@ -66,7 +78,7 @@ export const BOUNDARY_REVEAL_RUNTIME =
     `window.$RB=function(i,e){` +
       `var b=document.getElementById("B:"+i);if(!b){$RC(i);return}` +
       `var m=b.previousSibling;if(m&&m.nodeType===8)m.data=(e?"$E":"$!")+i;` +
-      `b.removeAttribute("id");if(c[i]){var f=c[i];delete c[i];f()}` +
+      `b.removeAttribute("id");if(b.$RH){var f=b.$RH;delete b.$RH;f()}` +
     `};` +
     `var q=[];window.$RE_q=q;` +
     `var evs=["click","submit","input","change","keydown"];` +

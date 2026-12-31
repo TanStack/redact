@@ -1056,7 +1056,41 @@ const deletedPendingRangesRows = {
   'nano:client-total:react18': { min: 205, gzip: 79, brotli: 118 },
 }
 
+// Exact compatibility deltas for retiring late server chunks after client rendering.
+const lateStreamRangeRetirementBase = 'f5fc8cdc437306033f6912778a10276239cb6606'
+const lateStreamRangeRetirementFingerprint = 'e1fc8a725f414d9a078d2ee61a02d710c35aa58d248805b0f975412dd38c8e6e'
+const lateStreamRangeRetirementInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/keep-client-rendered-stream-boundary.md',
+]
+const lateStreamRangeRetirementRows = {
+  'full:dom/client:react19': { min: 52, gzip: 18 },
+  'full:dom/client:react18': { min: 52, gzip: 17, brotli: 23 },
+  'full:server/index:react19': { min: 254, gzip: 59, brotli: 76 },
+  'full:server/index:react18': { min: 254, gzip: 60, brotli: 61 },
+  'full:client-total:react19': { min: 52, gzip: 20, brotli: 38 },
+  'full:client-total:react18': { min: 52, gzip: 19 },
+  'default:dom/client:react19': { min: 52, gzip: 19, brotli: 29 },
+  'default:dom/client:react18': { min: 52, gzip: 18, brotli: 29 },
+  'default:server/index:react19': { min: 254, gzip: 59, brotli: 76 },
+  'default:server/index:react18': { min: 254, gzip: 60, brotli: 61 },
+  'default:client-total:react19': { min: 52, gzip: 20, brotli: 36 },
+  'default:client-total:react18': { min: 52, gzip: 20 },
+  'nano:server/index:react19': { min: 254, gzip: 59, brotli: 76 },
+  'nano:server/index:react18': { min: 254, gzip: 60, brotli: 61 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === lateStreamRangeRetirementBase &&
+      fingerprintInputs(lateStreamRangeRetirementInputs, new URL('../', import.meta.url)) === lateStreamRangeRetirementFingerprint) {
+    return lateStreamRangeRetirementRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === deletedPendingRangesBase &&
       fingerprintInputs(deletedPendingRangesInputs, new URL('../', import.meta.url)) === deletedPendingRangesFingerprint) {
     return deletedPendingRangesRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
