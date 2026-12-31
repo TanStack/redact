@@ -1,5 +1,15 @@
 # @tanstack/redact
 
+## 0.5.10
+
+### Patch Changes
+
+- Show the inner Suspense fallback while a transition reveals a hidden Activity whose content is still loading. ([#248](https://github.com/TanStack/redact/pull/248))
+
+- Synthetic events no longer read Firefox's deprecated `mozPressure` and `mozInputSource` getters, so handling a click in Firefox no longer logs deprecation warnings. ([#246](https://github.com/TanStack/redact/pull/246))
+
+- Render a Suspense boundary on the client when it suspended during `renderToString`, as React does, instead of leaving its fallback on the page after hydration. ([#232](https://github.com/TanStack/redact/pull/232))
+
 ## 0.5.9
 
 ### Patch Changes
