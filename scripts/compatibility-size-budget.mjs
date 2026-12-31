@@ -1225,7 +1225,50 @@ const activityDisplayPropertyRows = {
   'default:client-total:react18': { min: 69, gzip: 20, brotli: 46 },
 }
 
+const inputCheckedCoercionBase = '9f2a4cbed633bdb064c551d400288fb80b729af0'
+const inputCheckedCoercionFingerprint = '773041e9811a1e1a8a816b6425174be4e0446f7c3b289c6d9b818698714b79e7'
+const inputCheckedCoercionInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/checked-function-symbol.md',
+]
+const inputCheckedCoercionRows = {
+  'full:dom/index:react19': { min: 54, gzip: 16 },
+  'full:dom/index:react18': { min: 54, gzip: 9, brotli: 27 },
+  'full:dom/client:react19': { min: 54, gzip: 25, brotli: 13 },
+  'full:dom/client:react18': { min: 54, gzip: 26 },
+  'full:server/index:react19': { min: 82, gzip: 27, brotli: 45 },
+  'full:server/index:react18': { min: 82, gzip: 27, brotli: 40 },
+  'full:client-total:react19': { min: 54, gzip: 23, brotli: 45 },
+  'full:client-total:react18': { min: 54, gzip: 8, brotli: 13 },
+  'default:dom/index:react19': { min: 54 },
+  'default:dom/index:react18': { min: 54, brotli: 23 },
+  'default:dom/client:react19': { min: 54, gzip: 21 },
+  'default:dom/client:react18': { min: 54, gzip: 21, brotli: 38 },
+  'default:server/index:react19': { min: 82, gzip: 27, brotli: 45 },
+  'default:server/index:react18': { min: 82, gzip: 27, brotli: 40 },
+  'default:client-total:react19': { min: 54, gzip: 10 },
+  'default:client-total:react18': { min: 54, gzip: 3, brotli: 31 },
+  'nano:dom/index:react19': { min: 54, gzip: 17, brotli: 39 },
+  'nano:dom/index:react18': { min: 54, gzip: 17, brotli: 15 },
+  'nano:dom/client:react19': { min: 54, gzip: 14, brotli: 24 },
+  'nano:dom/client:react18': { min: 54, gzip: 14, brotli: 12 },
+  'nano:server/index:react19': { min: 82, gzip: 27, brotli: 45 },
+  'nano:server/index:react18': { min: 82, gzip: 27, brotli: 40 },
+  'nano:client-total:react19': { min: 54, gzip: 14 },
+  'nano:client-total:react18': { min: 54, gzip: 19, brotli: 33 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === inputCheckedCoercionBase &&
+      fingerprintInputs(inputCheckedCoercionInputs, new URL('../', import.meta.url)) === inputCheckedCoercionFingerprint) {
+    return inputCheckedCoercionRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === activityDisplayPropertyBase &&
       fingerprintInputs(activityDisplayPropertyInputs, new URL('../', import.meta.url)) === activityDisplayPropertyFingerprint) {
     return activityDisplayPropertyRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
