@@ -685,3 +685,31 @@ it.runIf(!!native)('renders transition updates without native browser support', 
     else delete (document as any).startViewTransition
   }
 })
+
+describe.runIf(!!native)('independently typed adjacent transitions', () => {
+  it('animates the second root when its transition is scheduled during preparation of the first', async () => {
+    const first = setup(), second = setup()
+    const received = new Map<string, string[]>()
+    let setFirst!: (value: number) => void
+    let setSecond!: (value: number) => void
+    function App({ id }: { id: 'first' | 'second' }) {
+      const [value, set] = useState(0)
+      if (id === 'first') setFirst = set
+      else setSecond = set
+      return <ViewTransition name={id} onUpdate={(_, types) => { received.set(id, [...types]) }}><span>{value}</span></ViewTransition>
+    }
+    first.render(<App id="first" />)
+    second.render(<App id="second" />)
+    startTransition(() => {
+      addTransitionType('first-own')
+      setFirst(1)
+    })
+    queueMicrotask(() => startTransition(() => {
+      addTransitionType('second-own')
+      setSecond(1)
+    }))
+    await until(() => first.container.textContent === '1' && second.container.textContent === '1')
+    await until(() => received.size === 2)
+    expect(received.get('second')).toContain('second-own')
+  })
+})

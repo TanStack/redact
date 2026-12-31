@@ -96,21 +96,22 @@ function release(doc: Document, coordinator: Coordinator): void {
 }
 
 export function deferTransition(root: FiberRoot, commit: () => void, flush: () => void): boolean {
-  if (committing?.f && !currentCommit && ownerDocument(root) === committing.v.document) {
-    prepareRoot(committing, root, commit)
+  const scopes = marks.get(root)
+  const preparing = committing?.f && !currentCommit && ownerDocument(root) === committing.v.document ? committing : undefined
+  if (preparing && !scopes) {
+    prepareRoot(preparing, root, commit)
     return true
   }
   if (!marks.size && !documents.size) return false
-  const scopes = marks.get(root)
   marks.delete(root)
   const doc = ownerDocument(root)
   const activeCoordinator = documents.get(doc)
-  if (activeCoordinator?.a?.s.length && !activeCoordinator.a.c && !currentCommit) {
+  if (!preparing && activeCoordinator?.a?.s.length && !activeCoordinator.a.c && !currentCommit) {
     // A reentrant urgent render must consume the already-rendered commit
     // before reconciling another tree against it.
     if (committing || !scopes) cancel(activeCoordinator)
   }
-  if (committing || !scopes || !doc.startViewTransition) return false
+  if ((committing && !preparing) || !scopes || !doc.startViewTransition) return false
   let coordinator = documents.get(doc)
   if (!coordinator) {
     coordinator = { q: new Map(), f: flush, s: false }
