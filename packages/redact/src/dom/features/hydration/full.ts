@@ -10,7 +10,7 @@ import { componentStack } from '../../error-info';
 export { reactId, forkId, assignReactIds } from '../../react-ids';
 import { FiberTag, type Fiber, type FiberRoot, type ReactNode, } from '../../../core';
 import { hydratedFormStates } from '../../../react/form-state';
-import { queueBeforeMutation, queueMutation, queueProp, queueText, onCommitRollback } from '../../commit';
+import { queueBeforeMutation, queueCommitEffects, queueMutation, queueProp, queueText, onCommitRollback } from '../../commit';
 import { syncTextareaValue } from '../../form-controls';
 // Re-export from event-replay so all hydration concerns live behind one
 // feature boundary — the plugin's stub swap strips drainReplayQueue too.
@@ -200,7 +200,44 @@ export function adoptTextDom(fiber: Fiber, parent: Fiber, text: string): boolean
 }
 export const getHydrationCursor = (hostFiber: Fiber): HydrationCursor | undefined => (hostFiber.hc);
 let hydrationProbeDocument: Document | undefined;
+function isHydrationStyleMetadata(el: Element, value: string): boolean {
+    if (value === '') return true;
+    if (!['vt-share', 'vt-exit', 'vt-enter', 'vt-update'].some(name => el.getAttribute(name))) return false;
+    const style = (el as HTMLElement).style;
+    if (!style) return false;
+    const nameIndex = style.length - 1;
+    if (style[nameIndex] !== 'view-transition-name' ||
+        (nameIndex !== 0 && (nameIndex !== 1 || style[0] !== 'view-transition-class'))) return false;
+    const transition = style.getPropertyValue('view-transition-name');
+    const expected = el.getAttribute('vt-name');
+    return expected ? transition === expected : transition.startsWith('_T_');
+}
 function hydrateProps(fiber: Fiber, el: Element, props: Record<string, any>, tag: string, isSvg: boolean): void {
+    if (process.env.NODE_ENV !== 'production' && !props.suppressHydrationWarning) {
+        const html = el.namespaceURI === 'http://www.w3.org/1999/xhtml';
+        const expected = new Set(Object.keys(props)
+            .filter(key => !isReservedProp(key) && !(key.startsWith('on') && isFunction(props[key])) &&
+                !/^(dangerouslySetInnerHTML|suppressHydrationWarning|suppressContentEditableWarning)$/.test(key))
+            .map(key => {
+                const name = attributeName(key, isSvg);
+                return html ? name.toLowerCase() : name;
+            }));
+        if (tag === 'form' && isFunction(props.action)) {
+            for (const name of ['enctype', 'method', 'target']) expected.add(name);
+        } else if ((tag === 'button' || tag === 'input') && isFunction(props.formAction)) {
+            for (const name of ['name', 'formenctype', 'formmethod', 'formtarget']) expected.add(name);
+        }
+        const extra = Array.from(el.attributes).filter(({ name, value }) => !expected.has(name) &&
+            !(name === 'style' && isHydrationStyleMetadata(el, value)) &&
+            !/^(value|checked|selected|vt-(name|update|enter|exit|share|parent-enter|parent-exit))$/i.test(name) &&
+            !(props.precedence && /^(style|link)$/.test(tag) && /^(data-precedence|data-href)$/.test(name)));
+        if (extra.length) {
+            const attributes = extra.map(({ name, value }) => `${name}=${JSON.stringify(value)}`);
+            queueCommitEffects(() => runWithOwnerStack(readOwnerStack(fiber), () => console.error(new Error(
+                `Hydration found unexpected attributes on <${tag}>: ${attributes.join(', ')}. The existing attributes were retained.`,
+            ))));
+        }
+    }
     const recoverInPlace = canRecoverHydrationPropMismatch(el, tag);
     let expected: Element | undefined;
     for (const k in props) {
