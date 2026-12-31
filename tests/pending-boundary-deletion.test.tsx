@@ -9,7 +9,7 @@ const cleanup: Array<() => void> = []
 afterEach(() => {
   for (const dispose of cleanup.splice(0)) dispose()
   ;(window as any).$RE_stop?.()
-  for (const name of ['$RH', '$RC', '$RL', '$RR', '$RB', '$RE_q', '$RE_stop', '__pendingReveals']) delete (window as any)[name]
+  for (const name of ['$RH', '$RC', '$RL', '$RR', '$RB', '$RE_q', '$RE_stop']) delete (window as any)[name]
   vi.unstubAllGlobals()
 })
 
@@ -31,12 +31,11 @@ it.each(['keep', 'replace', 'retarget', 'unmount'])('owns a pending stream range
   container.innerHTML = shell
   document.body.append(container)
   cleanup.push(() => container.remove())
-  // Expose only the existing private registry; keep registration/reveal control flow unchanged.
-  for (const script of container.querySelectorAll('script')) new Function(script.textContent!.replace('var c={},r=new Map;', 'var c=window.__pendingReveals={},r=new Map;'))()
-  const registrations = (window as any).__pendingReveals as Record<string, () => void>
+  for (const script of container.querySelectorAll('script')) new Function(script.textContent!)()
+  const placeholder = container.querySelector('[id="B:0"]')!
   const root = hydrateRoot(container, tree)
   const sibling = container.querySelector('em')
-  expect(Object.keys(registrations)).toEqual(['0'])
+  expect(Reflect.get(placeholder, '$RH')).toBeTypeOf('function')
   expect(container.querySelector('i')?.textContent).toBe('LOADING')
   if (action === 'replace') {
     flushSync(() => root.render(<main><strong>REPLACEMENT</strong><em>STAYS</em></main>))
@@ -50,7 +49,7 @@ it.each(['keep', 'replace', 'retarget', 'unmount'])('owns a pending stream range
   else cleanup.push(() => root.unmount())
   if (action !== 'keep') {
     expect(container.querySelector('i, template')).toBeNull()
-    expect(Object.keys(registrations)).toEqual([])
+    expect(Reflect.get(placeholder, '$RH')).not.toBeTypeOf('function')
   }
   resolve()
   let tail = ''
@@ -62,7 +61,7 @@ it.each(['keep', 'replace', 'retarget', 'unmount'])('owns a pending stream range
   const serverButton = transport.querySelector('button')
   for (const script of transport.querySelectorAll('script')) new Function(script.textContent!)()
   await Promise.resolve()
-  expect(Object.keys(registrations)).toEqual([])
+  expect(Reflect.get(placeholder, '$RH')).not.toBeTypeOf('function')
   expect(transport.querySelector('[id^="S:"]')).toBeNull()
   if (action === 'keep') {
     await vi.waitFor(() => expect(effect).toHaveBeenCalledTimes(1))
@@ -169,15 +168,15 @@ it('releases a pending reveal when the boundary retargets to a child that throws
   container.innerHTML = shell
   document.body.append(container)
   cleanup.push(() => container.remove())
-  for (const script of container.querySelectorAll('script')) new Function(script.textContent!.replace('var c={},r=new Map;', 'var c=window.__pendingReveals={},r=new Map;'))()
-  const registrations = (window as any).__pendingReveals as Record<string, () => void>
+  for (const script of container.querySelectorAll('script')) new Function(script.textContent!)()
+  const placeholder = container.querySelector('[id="B:0"]')!
   const uncaught = vi.fn()
   const root = hydrateRoot(container, tree(child), { onRecoverableError() {}, onUncaughtError: uncaught })
-  expect(Object.keys(registrations)).toEqual(['0'])
+  expect(Reflect.get(placeholder, '$RH')).toBeTypeOf('function')
   flushSync(() => root.render(tree(<Broken />)))
   expect(uncaught).toHaveBeenCalled()
   root.unmount()
-  expect(Object.keys(registrations)).toEqual([])
+  expect(Reflect.get(placeholder, '$RH')).not.toBeTypeOf('function')
 })
 
 it.each(['context', 'state'] as const)('can update the root of a hydrated pending fallback through %s', async update => {

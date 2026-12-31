@@ -17,7 +17,8 @@ function clearBoundaryRange(startMark: Comment, endMark: Comment): void {
 }
 function rehydrateBoundary(fiber: Fiber): void {
     const state = fiber.b;
-    if (!state?.b || !state.e)
+    // Insertion can run a custom element callback that unmounts this boundary.
+    if (fiber.u || fiber.pd || !state?.b || !state.e)
         return;
     const root = findRoot(fiber);
     const parent = state.b.parentNode as Node;

@@ -29,7 +29,7 @@ interface SuspenseState {
     e?: Comment;
     r?: any;
     w?: true | HTMLElement;
-    x?: () => void;
+    x?: ((retire?: boolean) => void) | undefined;
     u?: boolean;
     // Re-suspend preservation:
     d?: HiddenNode[] | null;
@@ -283,6 +283,11 @@ export function renderSuspense(fiber: Fiber): void {
     }
     else {
         state.p = null;
+        const cancelReveal = state.x;
+        if (cancelReveal) {
+            queueMutation(() => cancelReveal(true));
+            state.x = undefined;
+        }
         fiber.cx?.clear();
         // Render succeeded. Clean up any preserved-suspend state from a prior
         // suspension cycle: unhide primary, unmount the orphan fallback fiber.
