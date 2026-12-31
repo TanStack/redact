@@ -926,7 +926,9 @@ export function findSuspenseBoundary(fiber: Fiber): Fiber | null {
         // while normalizing the Activity itself, before a child fiber exists.
         if (child.t === FiberTag.Activity && child.v?.mode === 'hidden')
             return null;
-        if (parent.t === FiberTag.Suspense && parent.b?.f !== child)
+        // A pending hydrated boundary's children are its server fallback, so
+        // a suspension there belongs to an outer boundary, as for `b.f`.
+        if (parent.t === FiberTag.Suspense && parent.b?.f !== child && !(parent.b?.w && parent.b.w !== true))
             return parent;
         child = parent;
     }

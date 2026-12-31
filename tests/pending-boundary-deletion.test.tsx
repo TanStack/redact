@@ -233,3 +233,74 @@ it.each(['context', 'state'] as const)('can update the root of a hydrated pendin
   expect(container.querySelector('main')?.textContent).toBe('READYSTAYS')
   expect(container.querySelector('[id="B:0"]')).toBeNull()
 })
+
+it.each([false, true])('retries a hydrated pending fallback that suspends on a context update (outer Suspense: %s)', async outer => {
+  const Theme = createContext(false)
+  let ready = false, resolveFallback!: () => void
+  const fallbackPending = new Promise<void>(yes => { resolveFallback = () => { ready = true; yes() } })
+  function Fallback() {
+    const next = useContext(Theme)
+    if (next && !ready) use(fallbackPending)
+    return <b>{next ? 'NEW' : 'OLD'}</b>
+  }
+  const pending = new Promise<void>(() => {})
+  function Child() {
+    use(pending)
+    return <strong>READY</strong>
+  }
+  const child = <Child />
+  const fallback = <Fallback />
+  const inner = <main><Suspense fallback={fallback}>{child}</Suspense><em>STAYS</em></main>
+  const tree = (next: boolean) =>
+    <Theme.Provider value={next}>{outer ? <Suspense fallback={<u>OUTER</u>}>{inner}</Suspense> : inner}</Theme.Provider>
+  const stream = await renderToReadableStream(tree(false))
+  const reader = stream.getReader()
+  cleanup.push(() => { void reader.cancel() })
+  const container = document.createElement('div')
+  container.innerHTML = new TextDecoder().decode((await reader.read()).value)
+  document.body.append(container)
+  cleanup.push(() => container.remove())
+  for (const script of container.querySelectorAll('script')) new Function(script.textContent!)()
+  const root = hydrateRoot(container, tree(false), { onRecoverableError() {} })
+  cleanup.push(() => root.unmount())
+  expect(container.querySelector('main')?.textContent).toBe('OLDSTAYS')
+  flushSync(() => root.render(tree(true)))
+  expect(container.querySelector('main b')?.textContent).toBe('OLD')
+  resolveFallback()
+  await vi.waitFor(() => expect(container.querySelector('main')?.textContent).toBe('NEWSTAYS'))
+  // Without an outer boundary the server fallback range stays in place.
+  if (!outer) expect(container.querySelector('[id="B:0"] > b')?.textContent).toBe('NEW')
+})
+
+it.each([false, true])('retries a hydrated pending fallback that suspends on its own state update (outer Suspense: %s)', async outer => {
+  let ready = false, resolveFallback!: () => void
+  const fallbackPending = new Promise<void>(yes => { resolveFallback = () => { ready = true; yes() } })
+  let bump!: () => void
+  function Fallback() {
+    const [count, setCount] = useState(0)
+    bump = () => setCount(1)
+    if (count && !ready) use(fallbackPending)
+    return <b>F{count}</b>
+  }
+  const pending = new Promise<void>(() => {})
+  function Child() {
+    use(pending)
+    return <strong>READY</strong>
+  }
+  const inner = <main><Suspense fallback={<Fallback />}><Child /></Suspense><em>STAYS</em></main>
+  const tree = outer ? <Suspense fallback={<u>OUTER</u>}>{inner}</Suspense> : inner
+  const stream = await renderToReadableStream(tree)
+  const reader = stream.getReader()
+  cleanup.push(() => { void reader.cancel() })
+  const container = document.createElement('div')
+  container.innerHTML = new TextDecoder().decode((await reader.read()).value)
+  document.body.append(container)
+  cleanup.push(() => container.remove())
+  for (const script of container.querySelectorAll('script')) new Function(script.textContent!)()
+  const root = hydrateRoot(container, tree, { onRecoverableError() {} })
+  cleanup.push(() => root.unmount())
+  expect(container.querySelector('main')?.textContent).toBe('F0STAYS')
+  flushSync(bump)
+  resolveFallback()
+  await vi.waitFor(() => expect(container.querySelector('main')?.textContent).toBe('F1STAYS'))
+})

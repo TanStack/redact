@@ -1086,7 +1086,45 @@ const lateStreamRangeRetirementRows = {
   'nano:server/index:react18': { min: 422, gzip: 128, brotli: 125 },
 }
 
+// Exact compatibility deltas for retrying a hydrated pending fallback that suspends.
+const pendingFallbackSuspendBase = 'c39e8b517ee5adb7da290932109c15f984ab6143'
+const pendingFallbackSuspendFingerprint = 'efb0bfb601eddc2be7c1e0037fb1c795f5e8facb67a7525c7f29ee3cea922c57'
+const pendingFallbackSuspendInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/pending-fallback-suspend.md',
+]
+const pendingFallbackSuspendRows = {
+  'full:dom/index:react19': { min: 37, gzip: 21, brotli: 18 },
+  'full:dom/index:react18': { min: 37, gzip: 21, brotli: 2 },
+  'full:dom/client:react19': { min: 37, gzip: 16, brotli: 17 },
+  'full:dom/client:react18': { min: 37, gzip: 17 },
+  'full:client-total:react19': { min: 37, gzip: 14, brotli: 5 },
+  'full:client-total:react18': { min: 37, gzip: 16, brotli: 25 },
+  'default:dom/index:react19': { min: 37, gzip: 21 },
+  'default:dom/index:react18': { min: 37, gzip: 21, brotli: 71 },
+  'default:dom/client:react19': { min: 37, gzip: 16 },
+  'default:dom/client:react18': { min: 37, gzip: 14, brotli: 32 },
+  'default:client-total:react19': { min: 37, gzip: 16, brotli: 1 },
+  'default:client-total:react18': { min: 37, gzip: 16, brotli: 52 },
+  'nano:dom/index:react19': { min: 37, gzip: 18, brotli: 53 },
+  'nano:dom/index:react18': { min: 37, gzip: 20 },
+  'nano:dom/client:react19': { min: 37, gzip: 18, brotli: 13 },
+  'nano:dom/client:react18': { min: 37, gzip: 17, brotli: 29 },
+  'nano:client-total:react19': { min: 37, gzip: 17 },
+  'nano:client-total:react18': { min: 37, gzip: 17 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === pendingFallbackSuspendBase &&
+      fingerprintInputs(pendingFallbackSuspendInputs, new URL('../', import.meta.url)) === pendingFallbackSuspendFingerprint) {
+    return pendingFallbackSuspendRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === lateStreamRangeRetirementBase &&
       fingerprintInputs(lateStreamRangeRetirementInputs, new URL('../', import.meta.url)) === lateStreamRangeRetirementFingerprint) {
     return lateStreamRangeRetirementRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
