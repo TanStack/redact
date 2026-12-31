@@ -50,8 +50,8 @@ function reportServerFailure(fiber: Fiber): void {
         console.error(error);
 }
 export function recoverBoundaryHydration(fiber: Fiber, children: any, parent: Node, startMark: Comment | null, endMark: Comment | null, retryBoundary?: boolean): void {
+    const dispose = fiber.b?.x;
     const clear = () => {
-        const dispose = fiber.b?.x;
         if (dispose) queueMutation(dispose);
         if (startMark && endMark)
             clearBoundaryRange(startMark, endMark);

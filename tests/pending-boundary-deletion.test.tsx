@@ -158,3 +158,24 @@ it.each([
   // React 19.3.1 client-renders the pending boundary and shows only the new fallback.
   expect(container.querySelector('main')?.textContent).toBe(text + 'STAYS')
 })
+
+it('releases a pending reveal when the boundary retargets to a child that throws', async () => {
+  const child = (() => { function Child(): any { throw new Promise(() => {}) } return <Child /> })()
+  function Broken(): any { throw new Error('broken') }
+  const tree = (inner: any) => <main><Suspense fallback={<i>LOADING</i>}>{inner}</Suspense></main>
+  const stream = await renderToReadableStream(tree(child))
+  const shell = new TextDecoder().decode((await stream.getReader().read()).value)
+  const container = document.createElement('div')
+  container.innerHTML = shell
+  document.body.append(container)
+  cleanup.push(() => container.remove())
+  for (const script of container.querySelectorAll('script')) new Function(script.textContent!.replace('var c={},r=new Map;', 'var c=window.__pendingReveals={},r=new Map;'))()
+  const registrations = (window as any).__pendingReveals as Record<string, () => void>
+  const uncaught = vi.fn()
+  const root = hydrateRoot(container, tree(child), { onRecoverableError() {}, onUncaughtError: uncaught })
+  expect(Object.keys(registrations)).toEqual(['0'])
+  flushSync(() => root.render(tree(<Broken />)))
+  expect(uncaught).toHaveBeenCalled()
+  root.unmount()
+  expect(Object.keys(registrations)).toEqual([])
+})

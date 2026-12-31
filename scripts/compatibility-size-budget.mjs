@@ -1018,7 +1018,7 @@ const portalSiblingLinksRows = {
 
 // Exact compatibility deltas for retiring removed streaming boundaries.
 const deletedPendingRangesBase = '856fcaf6f10d2292f441c5824a2e41675e7d5e66'
-const deletedPendingRangesFingerprint = 'c06a86d245ea086f99d91304e53039de5b78a61f62f71b69d3499351e390bde5'
+const deletedPendingRangesFingerprint = '5d39b8a3b0fc827dd0e7d5a7c60a009290e60e2d7bb4a5c1c0ab415b437042cb'
 const deletedPendingRangesInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
@@ -1032,20 +1032,20 @@ const deletedPendingRangesInputs = [
 const deletedPendingRangesRows = {
   'full:dom/index:react19': { min: 27, gzip: 14, brotli: 3 },
   'full:dom/index:react18': { min: 27, gzip: 14 },
-  'full:dom/client:react19': { min: 192, gzip: 80, brotli: 57 },
-  'full:dom/client:react18': { min: 192, gzip: 80, brotli: 99 },
+  'full:dom/client:react19': { min: 186, gzip: 79, brotli: 57 },
+  'full:dom/client:react18': { min: 186, gzip: 79, brotli: 76 },
   'full:server/index:react19': { min: 89, gzip: 29, brotli: 8 },
   'full:server/index:react18': { min: 89, gzip: 28, brotli: 9 },
-  'full:client-total:react19': { min: 188, gzip: 63, brotli: 65 },
-  'full:client-total:react18': { min: 188, gzip: 73, brotli: 65 },
+  'full:client-total:react19': { min: 182, gzip: 60, brotli: 75 },
+  'full:client-total:react18': { min: 182, gzip: 71, brotli: 113 },
   'default:dom/index:react19': { min: 27, gzip: 12 },
   'default:dom/index:react18': { min: 27, gzip: 13 },
-  'default:dom/client:react19': { min: 188, gzip: 77, brotli: 53 },
-  'default:dom/client:react18': { min: 188, gzip: 81, brotli: 78 },
+  'default:dom/client:react19': { min: 182, gzip: 75, brotli: 54 },
+  'default:dom/client:react18': { min: 182, gzip: 78, brotli: 53 },
   'default:server/index:react19': { min: 89, gzip: 29, brotli: 8 },
   'default:server/index:react18': { min: 89, gzip: 28, brotli: 9 },
-  'default:client-total:react19': { min: 188, gzip: 70, brotli: 50 },
-  'default:client-total:react18': { min: 188, gzip: 74, brotli: 73 },
+  'default:client-total:react19': { min: 182, gzip: 66, brotli: 63 },
+  'default:client-total:react18': { min: 182, gzip: 70, brotli: 47 },
   'nano:dom/index:react19': { min: 27, gzip: 13 },
   'nano:dom/index:react18': { min: 27, gzip: 14, brotli: 24 },
   'nano:dom/client:react19': { min: 27, gzip: 14, brotli: 28 },
