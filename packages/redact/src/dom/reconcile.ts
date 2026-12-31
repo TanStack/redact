@@ -473,7 +473,7 @@ function placeDomsInOrder(doms: Node[], domParent: Node): void {
     if (domParent.nodeType === 9) {
         const doc = domParent as Document;
         const bodyNodes: Node[] = [];
-        doms = doms.filter(node => {
+        doms = [...new Set(doms)].filter(node => {
             if (node.nodeType !== 1)
                 return true;
             const tag = (node as Element).tagName.toLowerCase();
