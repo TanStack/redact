@@ -1436,6 +1436,39 @@ const adjacentRootViewTransitionsRows = {
   'full:client-total:react18': { min: 25, gzip: 8, brotli: 20 },
 }
 
+const formControlValueBase = '61248abb0c356670f6912e1d4cb3d8412fe0e100'
+const formControlValueFingerprint = '483edaf378088b32c336308f3ca3a95c30853cfa2283a0728080cd1c1a926438'
+const formControlValueInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/form-control-invalid-values.md',
+]
+const formControlValueRows = {
+  'full:dom/index:react19': { min: 227, gzip: 83, brotli: 99 },
+  'full:dom/index:react18': { min: 227, gzip: 82, brotli: 110 },
+  'full:dom/client:react19': { min: 221, gzip: 66, brotli: 59 },
+  'full:dom/client:react18': { min: 221, gzip: 69, brotli: 4 },
+  'full:client-total:react19': { min: 227, gzip: 68, brotli: 132 },
+  'full:client-total:react18': { min: 227, gzip: 65, brotli: 92 },
+  'default:dom/index:react19': { min: 225, gzip: 72, brotli: 39 },
+  'default:dom/index:react18': { min: 225, gzip: 71, brotli: 23 },
+  'default:dom/client:react19': { min: 227, gzip: 76, brotli: 93 },
+  'default:dom/client:react18': { min: 227, gzip: 77, brotli: 88 },
+  'default:client-total:react19': { min: 227, gzip: 77, brotli: 46 },
+  'default:client-total:react18': { min: 227, gzip: 73, brotli: 69 },
+  'nano:dom/index:react19': { min: 219, gzip: 80, brotli: 69 },
+  'nano:dom/index:react18': { min: 219, gzip: 78 },
+  'nano:dom/client:react19': { min: 213, gzip: 71, brotli: 60 },
+  'nano:dom/client:react18': { min: 213, gzip: 71, brotli: 64 },
+  'nano:client-total:react19': { min: 220, gzip: 71, brotli: 53 },
+  'nano:client-total:react18': { min: 220, gzip: 65, brotli: 63 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
   if (metric !== 'min' && metric !== 'gzip' && metric !== 'brotli') return 0
   if (base === svgGradientStopBase &&
@@ -1445,6 +1478,10 @@ export function compatibilitySizeAllowance(base, row, metric) {
   if (base === retainedLocaleLayoutBase &&
       fingerprintInputs(retainedLocaleLayoutInputs, new URL('../', import.meta.url)) === retainedLocaleLayoutFingerprint) {
     return retainedLocaleLayoutRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === formControlValueBase &&
+      fingerprintInputs(formControlValueInputs, new URL('../', import.meta.url)) === formControlValueFingerprint) {
+    return formControlValueRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
   }
   if (base === adjacentRootViewTransitionsBase &&
       fingerprintInputs(adjacentRootViewTransitionsInputs, new URL('../', import.meta.url)) === adjacentRootViewTransitionsFingerprint) {
