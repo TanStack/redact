@@ -1343,6 +1343,45 @@ const customFormResetMethodsRows = {
   'nano:client-total:react18': { min: 122, gzip: 43, brotli: 21 },
 }
 
+const svgGradientStopBase = '2255e5e28dc7a916fc1133fd3387f9a0df0b2efc'
+const svgGradientStopFingerprint = '5f63f14e76ad14abb547a64b8c78d94a0b9cb4e422f9b87da31fd6a3a698ffdd'
+const svgGradientStopInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/svg-gradient-stop-attributes.md',
+]
+const svgGradientStopRows = {
+  'full:dom/index:react19': { min: 38, gzip: 16 },
+  'full:dom/index:react18': { min: 38, gzip: 16 },
+  'full:dom/client:react19': { min: 38, gzip: 17 },
+  'full:dom/client:react18': { min: 38, gzip: 17, brotli: 1 },
+  'full:server/index:react19': { min: 38, gzip: 14 },
+  'full:server/index:react18': { min: 38, gzip: 14, brotli: 29 },
+  'full:client-total:react19': { min: 38, gzip: 19, brotli: 49 },
+  'full:client-total:react18': { min: 38, gzip: 20, brotli: 46 },
+  'default:dom/index:react19': { min: 38, gzip: 18, brotli: 21 },
+  'default:dom/index:react18': { min: 38, gzip: 18, brotli: 57 },
+  'default:dom/client:react19': { min: 38, gzip: 20 },
+  'default:dom/client:react18': { min: 38, gzip: 20, brotli: 21 },
+  'default:server/index:react19': { min: 38, gzip: 14 },
+  'default:server/index:react18': { min: 38, gzip: 14, brotli: 29 },
+  'default:client-total:react19': { min: 38, gzip: 17 },
+  'default:client-total:react18': { min: 38, gzip: 16, brotli: 13 },
+  'nano:dom/index:react19': { min: 38, gzip: 16 },
+  'nano:dom/index:react18': { min: 38, gzip: 17, brotli: 88 },
+  'nano:dom/client:react19': { min: 38, gzip: 16, brotli: 12 },
+  'nano:dom/client:react18': { min: 38, gzip: 17, brotli: 13 },
+  'nano:server/index:react19': { min: 38, gzip: 14 },
+  'nano:server/index:react18': { min: 38, gzip: 14, brotli: 29 },
+  'nano:client-total:react19': { min: 38, gzip: 17 },
+  'nano:client-total:react18': { min: 38, gzip: 17, brotli: 15 },
+}
+
 const retainedLocaleLayoutBase = '01c9aa9750c24e25f7bf0fa18e139b341108788b'
 const retainedLocaleLayoutFingerprint = 'a37d0127310b4394723e5d2f328a6b7667a507b4c328658241e6eeaf59e38c71'
 const retainedLocaleLayoutInputs = [
@@ -1399,6 +1438,10 @@ const adjacentRootViewTransitionsRows = {
 
 export function compatibilitySizeAllowance(base, row, metric) {
   if (metric !== 'min' && metric !== 'gzip' && metric !== 'brotli') return 0
+  if (base === svgGradientStopBase &&
+      fingerprintInputs(svgGradientStopInputs, new URL('../', import.meta.url)) === svgGradientStopFingerprint) {
+    return svgGradientStopRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === retainedLocaleLayoutBase &&
       fingerprintInputs(retainedLocaleLayoutInputs, new URL('../', import.meta.url)) === retainedLocaleLayoutFingerprint) {
     return retainedLocaleLayoutRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
