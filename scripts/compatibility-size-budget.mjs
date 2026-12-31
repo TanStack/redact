@@ -1149,7 +1149,31 @@ const renderToStringSuspenseRows = {
   'nano:server/index:react18': { min: 19, gzip: 6, brotli: 10 },
 }
 
+const activityRevealFallbackBase = '55d27851fde2097ef065386e56edf038b5fe3872'
+const activityRevealFallbackFingerprint = 'c319210ecddeb2d349200c64224477b8344558e5827261627aa2162f20704525'
+const activityRevealFallbackInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/activity-suspense-reveal.md',
+]
+const activityRevealFallbackRows = {
+  'full:dom/client:react19': { brotli: 44 },
+  'full:client-total:react19': { brotli: 37 },
+  'default:dom/client:react19': { gzip: 1 },
+  'default:dom/client:react18': { brotli: 12 },
+  'default:client-total:react18': { brotli: 7 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === activityRevealFallbackBase &&
+      fingerprintInputs(activityRevealFallbackInputs, new URL('../', import.meta.url)) === activityRevealFallbackFingerprint) {
+    return activityRevealFallbackRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === renderToStringSuspenseBase &&
       fingerprintInputs(renderToStringSuspenseInputs, new URL('../', import.meta.url)) === renderToStringSuspenseFingerprint) {
     return renderToStringSuspenseRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
