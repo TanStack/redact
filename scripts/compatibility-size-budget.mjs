@@ -1265,7 +1265,7 @@ const inputCheckedCoercionRows = {
 }
 
 const annotatedServerErrorBase = '7ff1cfa47a059e3652eb4dfe48fd45c37337f85a'
-const annotatedServerErrorFingerprint = '94ec8ea8dc2103222ca0b907aa9d1d3239e46e241e77ccf6e1654b142eadcb0a'
+const annotatedServerErrorFingerprint = '769b001fdba7b8d16335b90496863438c7cb8fa09c0249ee763908500ee28d49'
 const annotatedServerErrorInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
@@ -1277,14 +1277,14 @@ const annotatedServerErrorInputs = [
   '.changeset/report-hydrated-server-errors.md',
 ]
 const annotatedServerErrorRows = {
-  'full:dom/client:react19': { min: 151, gzip: 48, brotli: 47 },
-  'full:dom/client:react18': { min: 151, gzip: 47, brotli: 1 },
-  'full:client-total:react19': { min: 151, gzip: 56, brotli: 83 },
-  'full:client-total:react18': { min: 151, gzip: 55, brotli: 83 },
-  'default:dom/client:react19': { min: 151, gzip: 55, brotli: 141 },
-  'default:dom/client:react18': { min: 151, gzip: 58, brotli: 27 },
-  'default:client-total:react19': { min: 151, gzip: 68, brotli: 73 },
-  'default:client-total:react18': { min: 151, gzip: 69, brotli: 26 },
+  'full:dom/client:react19': { min: 292, gzip: 97, brotli: 124 },
+  'full:dom/client:react18': { min: 292, gzip: 98, brotli: 124 },
+  'full:client-total:react19': { min: 292, gzip: 106, brotli: 141 },
+  'full:client-total:react18': { min: 292, gzip: 104, brotli: 109 },
+  'default:dom/client:react19': { min: 292, gzip: 104, brotli: 123 },
+  'default:dom/client:react18': { min: 292, gzip: 108, brotli: 103 },
+  'default:client-total:react19': { min: 292, gzip: 112, brotli: 92 },
+  'default:client-total:react18': { min: 292, gzip: 110, brotli: 38 },
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {

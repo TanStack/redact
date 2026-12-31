@@ -114,7 +114,7 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
         else if (startMark.data === '$!') {
             const data = (startMark.nextSibling as HTMLElement | null)?.dataset || {};
             // An empty digest marks a boundary that asked for client rendering, which React does not report.
-            if (data.dgst !== '')
+            if (data.dgst !== '' && !(data.dgst && findRoot(fiber)?.hse?.(data.dgst)))
                 queueCommitEffects(() => reportServerFailure(fiber, data));
         }
         recoverBoundaryHydration(fiber, props.children, startMark.parentNode!, startMark, endMark, true);

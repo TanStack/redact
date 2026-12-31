@@ -91,6 +91,7 @@ export interface FiberRoot {
     }> | undefined;
     eb?: boolean;
     sp?: boolean;
+    hse?: (digest: string) => boolean; // Framework-handled server Suspense signals.
     re?: RecoverableErrorHandler | undefined;
     ce?: RecoverableErrorHandler | undefined;
     ue?: RecoverableErrorHandler | undefined;

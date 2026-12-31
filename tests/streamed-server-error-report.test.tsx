@@ -54,3 +54,26 @@ it('reports React server Suspense errors like React before the boundaries resolv
     await act(() => root.unmount())
   }
 })
+
+it.each([
+  'NEXT_HTTP_ERROR_FALLBACK;404',
+  'NEXT_REDIRECT;;%2Fdestination',
+  'NEXT_REDIRECT;replace;/destination?query=a;b;307;',
+])('does not report framework navigation signal %s', async digest => {
+  const { hydrateRoot: hydrateFrameworkRoot } = await import('../packages/redact/src/next/client')
+  const container = document.createElement('div')
+  const notFound = developmentMarkup.replace('digest-A', digest)
+  container.innerHTML = `<section>${notFound}${developmentMarkup}</section>`
+  const onRecoverableError = vi.fn()
+  const root = hydrateFrameworkRoot(container, <section>
+    <Suspense fallback={<i>not found</i>}><b>missing route</b></Suspense>
+    <Suspense fallback={<i>loading A</i>}><b>recovered</b></Suspense>
+  </section>, { onRecoverableError })
+  try {
+    await vi.waitFor(() => expect(container.textContent).toBe('missing routerecovered'))
+    expect(onRecoverableError).toHaveBeenCalledTimes(1)
+    expect(onRecoverableError).toHaveBeenCalledWith(expect.objectContaining({ digest: 'digest-A' }), expect.any(Object))
+  } finally {
+    await act(() => root.unmount())
+  }
+})

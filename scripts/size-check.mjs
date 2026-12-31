@@ -407,18 +407,19 @@ const INPUT_CHECKED_COERCION_SIZE_ALLOWANCE = {
 }
 
 const ANNOTATED_SERVER_ERROR_SIZE_ALLOWANCE = {
-  'redact/dom-client': [49, 56],
-  'client total': [67, 61],
-  'client total (default Vite)': [65, 66],
-  'redact/dom-client (activity=stub)': [57, 56],
-  'redact/dom-client (fragmentRefs=stub)': [62, 49],
-  'redact/dom-client (viewTransitions=stub)': [63, 63],
-  'redact/dom-client (portal=stub)': [50, 59],
-  'redact/dom-client (context=stub)': [60, 58],
-  'redact/dom-client (memo=stub)': [53, 53],
-  'redact/dom-client (forwardRef=stub)': [59, 61],
-  'redact/dom-client (lazy=stub)': [52, 55],
-  'redact/dom-client (classComponents=stub)': [57, 52],
+  'redact/dom-client': [95, 101],
+  'client total': [103, 97],
+  'client total (default Vite)': [108, 107],
+  'redact/dom-client (activity=stub)': [98, 98],
+  'redact/dom-client (fragmentRefs=stub)': [99, 89],
+  'redact/dom-client (viewTransitions=stub)': [103, 98],
+  'redact/dom-client (portal=stub)': [96, 105],
+  'redact/dom-client (context=stub)': [103, 103],
+  'redact/dom-client (suspense=stub)': [37, 32],
+  'redact/dom-client (memo=stub)': [99, 100],
+  'redact/dom-client (forwardRef=stub)': [103, 112],
+  'redact/dom-client (lazy=stub)': [100, 99],
+  'redact/dom-client (classComponents=stub)': [101, 96],
 }
 
 let failed = false
