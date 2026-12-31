@@ -1,5 +1,17 @@
 # @tanstack/redact
 
+## 0.5.9
+
+### Patch Changes
+
+- Keep already mounted Suspense content when a late server chunk arrives, so it retains its state and effects. ([#240](https://github.com/TanStack/redact/pull/240))
+
+- Remove opaque pending server ranges when their Suspense boundary is deleted and ignore obsolete reveal callbacks. ([#257](https://github.com/TanStack/redact/pull/257))
+
+  Release pending reveal subscriptions with their boundary range and remove late transport segments whose boundary was deleted.
+
+- Retry a hydrated pending Suspense fallback that suspends during an update instead of throwing an internal capture when no outer Suspense boundary exists. ([#261](https://github.com/TanStack/redact/pull/261))
+
 ## 0.5.8
 
 ### Patch Changes
