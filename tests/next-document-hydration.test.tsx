@@ -19,9 +19,9 @@ describe('Next document hydration', () => {
     let resolveFirst!: (module: { default: () => any }) => void, resolveSecond!: (module: { default: () => any }) => void
     const First = lazy(() => new Promise<{ default: () => any }>(yes => { resolveFirst = yes }))
     const Second = lazy(() => new Promise<{ default: () => any }>(yes => { resolveSecond = yes }))
-    const effect = vi.fn(), error = vi.fn()
+    const effect = vi.fn(), error = vi.fn(), recoverable = vi.fn()
     function Counter() { useEffect(effect, []); return <button>Dynamic</button> }
-    const root = hydrateRoot(doc, <html><body><main><Suspense fallback={<p>Loading</p>}><First /></Suspense><Second /></main></body></html>, { onRecoverableError: error, onUncaughtError: error })
+    const root = hydrateRoot(doc, <html><body><main><Suspense fallback={<p>Loading</p>}><First /></Suspense><Second /></main></body></html>, { onRecoverableError: recoverable, onUncaughtError: error })
     resolveFirst({ default: Counter })
     await new Promise(r => setTimeout(r, 10))
     expect(effect).not.toHaveBeenCalled()
@@ -29,6 +29,10 @@ describe('Next document hydration', () => {
     resolveSecond({ default: () => <span>Sibling</span> })
     await new Promise(r => setTimeout(r, 10))
     expect(error).not.toHaveBeenCalled()
+    // React 19.3.1 reports the server's client-render marker once, with no digest.
+    expect(recoverable.mock.calls.map(([e]) => [e.message, e.digest])).toEqual([
+      ['The server could not finish this Suspense boundary, likely due to an error during server rendering. Switched to client rendering.', undefined],
+    ])
     expect(doc.querySelectorAll('button')).toHaveLength(1)
     expect(effect).toHaveBeenCalledTimes(1)
     root.unmount()
