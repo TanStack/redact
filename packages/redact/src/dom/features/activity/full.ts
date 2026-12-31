@@ -117,8 +117,13 @@ function syncDom(fiber: Fiber): void {
         queueMutation(() => {
             if (fiber.t === FiberTag.Text)
                 fiber.n!.nodeValue = '';
-            else
-                (fiber.n as HTMLElement).style.setProperty('display', 'none', 'important');
+            else {
+                const style = (fiber.n as HTMLElement).style;
+                if (typeof style.setProperty === 'function')
+                    style.setProperty('display', 'none', 'important');
+                else
+                    style.display = 'none';
+            }
         });
     }
     else if (setRetainedFlag(fiber, 'ah', false)) {
