@@ -1,5 +1,5 @@
 import { afterEach, expect, it } from 'vitest'
-import { Activity, Component, Suspense, useLayoutEffect, useState, useTransition, type ReactNode } from 'react'
+import { Activity, Component, act, Suspense, useLayoutEffect, useState, useTransition, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 
@@ -64,3 +64,43 @@ for (const kind of ['function', 'class', 'promise']) for (const innerBoundary of
     expect(container.querySelector('output')?.textContent).toBe('1:false')
   })
 }
+
+it('shows the inner Suspense fallback while a transition reveals a hidden Activity', async () => {
+  let reveal!: () => void
+  let resolve!: () => void
+  let ready = false
+  const pending = new Promise<void>(done => { resolve = () => { ready = true; done() } })
+
+  function Child({ visible }: { visible: boolean }) {
+    if (visible && !ready) throw pending
+    return <b>{visible ? 'ready' : 'hidden'}</b>
+  }
+  function App() {
+    const [visible, setVisible] = useState(false)
+    const [, transition] = useTransition()
+    reveal = () => transition(() => setVisible(true))
+    return <Suspense fallback={<em>outer</em>}>
+      <Activity mode={visible ? 'visible' : 'hidden'}>
+        <Suspense fallback={<i>inner</i>}><Child visible={visible} /></Suspense>
+      </Activity>
+    </Suspense>
+  }
+
+  const container = document.createElement('div'), root = createRoot(container)
+  try {
+    await act(() => root.render(<App />))
+    const original = container.querySelector('b')!
+    expect(original.textContent).toBe('hidden')
+    await act(reveal)
+    expect(container.querySelector('i')?.textContent).toBe('inner')
+    expect(container.querySelector('em')).toBeNull()
+    expect(original.style.display).toBe('none')
+    await act(async () => { resolve(); await pending })
+    expect(container.querySelector('b')).toBe(original)
+    expect(original.textContent).toBe('ready')
+    expect(original.style.display).toBe('')
+    expect(container.querySelector('i')).toBeNull()
+  } finally {
+    await act(() => root.unmount())
+  }
+})

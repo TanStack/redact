@@ -234,7 +234,8 @@ export function renderSuspense(fiber: Fiber): void {
         suspendHandler = prevHandler;
     }
     if (pendingThenable) {
-        if (transitionRender && hadCommittedPrimary && !state.f && !isActivityHidden(fiber))
+        // An Activity's disconnected primary was hidden, even during a reveal.
+        if (transitionRender && hadCommittedPrimary && !state.f && !fiber.ad)
             throw pendingThenable;
         rewindCommit(checkpoint);
         // The rewind gave the readers back their old context values. A provider
