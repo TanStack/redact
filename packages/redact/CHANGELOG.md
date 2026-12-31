@@ -1,5 +1,13 @@
 # @tanstack/redact
 
+## 0.5.11
+
+### Patch Changes
+
+- Fix Activity crashing when it hides a portal node whose style only exposes a display property or a form with a field named `style`. ([#238](https://github.com/TanStack/redact/pull/238))
+
+- Keep inputs unchecked when their initial checked value or controlled `checked` prop is a function or symbol, matching React. ([#239](https://github.com/TanStack/redact/pull/239))
+
 ## 0.5.10
 
 ### Patch Changes
