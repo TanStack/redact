@@ -1017,7 +1017,7 @@ const portalSiblingLinksRows = {
 }
 
 // Exact compatibility deltas for retiring removed streaming boundaries.
-const deletedPendingRangesBase = 'daf7b1d143de050a2f217322b51f013abed82103'
+const deletedPendingRangesBase = '856fcaf6f10d2292f441c5824a2e41675e7d5e66'
 const deletedPendingRangesFingerprint = 'c06a86d245ea086f99d91304e53039de5b78a61f62f71b69d3499351e390bde5'
 const deletedPendingRangesInputs = [
   'packages/redact/src',
