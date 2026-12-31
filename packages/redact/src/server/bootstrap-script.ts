@@ -46,10 +46,10 @@ export const BOUNDARY_REVEAL_RUNTIME =
         `if(m&&m.nodeType===8)m.data="$"+i;` +
         `b.remove()};` +
     `};` +
-    `window.$RC=function(i){` +
+    `window.$RC=function(i,style){` +
       `var s=document.getElementById("S:"+i);` +
-      // A retired boundary's late styles still belong to the document.
-      `if(!s)return;` +
+      // A retired boundary can still carry styles used by the client content.
+      `if(!s)return;if(!style&&!document.getElementById("B:"+i)){s.remove();return}` +
       `var a=document.querySelectorAll('body link[rel="stylesheet"][data-precedence],body style[data-precedence]');` +
       `for(var j=0;j<a.length;j++){` +
         `var n=a[j];if(n.getAttribute("media")==="not all")n.removeAttribute("media");place(n,n.getAttribute("data-precedence"));` +
@@ -61,7 +61,7 @@ export const BOUNDARY_REVEAL_RUNTIME =
       `if(m&&m.nodeType===8)m.data="$"+i;` +
       `if(b.$RH){var f=b.$RH;delete b.$RH;f()}` +
     `};` +
-    `window.$RL=function(i,d){` +
+    `window.$RL=function(i,d,style){` +
       `var w=[];for(var j=0;j<d.length;j++){` +
         `var a=d[j],e=r.get(a[0]);if(!e){` +
           `var n=null,l=document.querySelectorAll('link[rel="stylesheet"]');for(var k=0;k<l.length;k++)if(l[k].getAttribute("href")===a[0]){n=l[k];break}` +
@@ -73,10 +73,10 @@ export const BOUNDARY_REVEAL_RUNTIME =
         `}` +
         `var m=e.n.getAttribute("media");if(e.p&&(!m||matchMedia(m).matches))w.push(e.p);` +
       `}` +
-      `Promise.all(w).then(function(){$RC(i)},function(){$RB(i,1)});` +
+      `Promise.all(w).then(function(){$RC(i,style)},function(){$RB(i,1,style)});` +
     `};` +
-    `window.$RB=function(i,e){` +
-      `var b=document.getElementById("B:"+i);if(!b){$RC(i);return}` +
+    `window.$RB=function(i,e,style){` +
+      `var b=document.getElementById("B:"+i);if(!b){$RC(i,style);return}` +
       `var m=b.previousSibling;if(m&&m.nodeType===8)m.data=(e?"$E":"$!")+i;` +
       `b.removeAttribute("id");if(b.$RH){var f=b.$RH;delete b.$RH;f()}` +
     `};` +
@@ -92,7 +92,8 @@ export function injectBootstrapScript(nonce?: string): string {
   return `<script${n}>${BOUNDARY_REVEAL_RUNTIME}</script>`
 }
 
-export function revealScript(id: number, nonce?: string, styles?: string[][]): string {
+export function revealScript(id: number, nonce?: string, styles?: string[][], inline = false): string {
   const n = nonce ? ` nonce="${escapeAttr(nonce)}"` : ''
-  return `<script${n}>${styles?.length ? `$RL(${id},${JSON.stringify(styles).replace(/</g, '\\u003c')})` : `$RC(${id})`}</script>`
+  const lateStyle = inline ? ',1' : ''
+  return `<script${n}>${styles?.length ? `$RL(${id},${JSON.stringify(styles).replace(/</g, '\\u003c')}${lateStyle})` : `$RC(${id}${lateStyle})`}</script>`
 }

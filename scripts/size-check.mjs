@@ -302,7 +302,7 @@ const DELETED_PENDING_RANGES_SIZE_ALLOWANCE = {
 // Measured fixed caps for retiring late server chunks after client rendering.
 const LATE_STREAM_RANGE_RETIREMENT_SIZE_ALLOWANCE = {
   'redact/dom-client': [19, 23],
-  'redact/server': [70, 62],
+  'redact/server': [117, 115],
   'client total': [21, 19],
   'client total (default Vite)': [26, 23],
   'redact/dom-client (activity=stub)': [19, 20],

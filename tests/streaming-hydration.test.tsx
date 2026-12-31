@@ -430,31 +430,63 @@ describe('streaming hydration', () => {
     }
   })
 
-  it('activates late inline styles without restoring retired server content', () => {
+  it('activates streamed inline styles without restoring retired server content', async () => {
+    let finish!: () => void
+    const pending = new Promise<void>(resolve => { finish = resolve })
+    function Content() {
+      React.use(pending)
+      return <><style href="late-test" precedence="p">{'.a{color:red}'}</style><b>server</b></>
+    }
+    const stream = await renderToReadableStream(<React.Suspense fallback="pending"><Content /></React.Suspense>, {
+      bootstrapScriptContent: 'void 0',
+    })
+    const reader = stream.getReader()
+    const decoder = new TextDecoder()
+    const container = installContainer(await readStreamUntil(reader, decoder, 'id="B:0"'))
     const bindings: {
       $RH?: (id: number, onReveal: () => void) => (retire?: boolean) => void
-      $RC?: (id: number) => void
+      $RC?: (id: number, inline?: boolean) => void
       $RE_stop?: () => void
     } = {}
-    const container = installContainer('<!--$?99--><div id="B:99"><i>pending</i></div><!--/$-->')
     new Function('window', 'document', BOUNDARY_REVEAL_RUNTIME)(bindings, document)
     let staging: HTMLDivElement | undefined
     try {
       const onReveal = vi.fn()
-      const cancel = bindings.$RH!(99, onReveal)
-      cancel(true)
+      bindings.$RH!(0, onReveal)(true)
       expect(container.querySelector('[id^="B:"]')).toBeNull()
-      staging = installContainer('<style media="not all" data-precedence="p" data-href="x">.a{color:red}</style><div hidden id="S:99"><b>server</b></div>')
-      const style = document.querySelector('style[data-href="x"]')!
-      bindings.$RC!(99)
+      finish()
+      staging = installContainer(await readStreamUntil(reader, decoder, null))
+      const style = staging.querySelector('style[data-href="late-test"]')!
+      expect(style.getAttribute('media')).toBe('not all')
+      const reveal = Array.from(staging.querySelectorAll('script')).find(script => script.textContent?.startsWith('$RC('))
+      new Function('$RC', reveal!.textContent!)(bindings.$RC)
       expect(onReveal).not.toHaveBeenCalled()
       expect(style.getAttribute('media')).toBeNull()
       expect(style.parentNode).toBe(document.head)
       expect(staging.querySelector('[id^="S:"]')).toBeNull()
-      expect(container.textContent).toBe('')
+      expect(container.textContent).not.toContain('server')
     } finally {
-      container.remove(); staging?.remove(); bindings.$RE_stop?.()
-      document.querySelectorAll('style[data-href="x"]').forEach(n => n.remove())
+      finish()
+      container.remove()
+      staging?.remove()
+      bindings.$RE_stop?.()
+      document.querySelectorAll('style[data-href="late-test"]').forEach(node => node.remove())
+    }
+  })
+
+  it('discards style-free orphan chunks without scanning the document for styles', () => {
+    const staging = installContainer('<div hidden id="S:99"><b>orphan</b></div>')
+    const bindings: { $RC?: (id: number) => void; $RE_stop?: () => void } = {}
+    new Function('window', 'document', BOUNDARY_REVEAL_RUNTIME)(bindings, document)
+    const scan = vi.spyOn(document, 'querySelectorAll')
+    try {
+      bindings.$RC!(99)
+      expect(scan).not.toHaveBeenCalled()
+      expect(staging.childElementCount).toBe(0)
+    } finally {
+      scan.mockRestore()
+      bindings.$RE_stop?.()
+      staging.remove()
     }
   })
 
