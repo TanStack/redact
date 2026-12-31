@@ -1202,7 +1202,34 @@ const firefoxMouseGettersRows = {
   'nano:client-total:react18': { min: 41, gzip: 25, brotli: 11 },
 }
 
+const activityDisplayPropertyBase = '06121114573afd8c73a554fd6eced819c41a704e'
+const activityDisplayPropertyFingerprint = '4fbe69e1959e5f9b39b516d57c895ec744ad8ecf02cacb67c6adbbbcde6f16da'
+const activityDisplayPropertyInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/activity-display-property.md',
+]
+const activityDisplayPropertyRows = {
+  'full:dom/client:react19': { min: 69, gzip: 19, brotli: 34 },
+  'full:dom/client:react18': { min: 69, gzip: 20, brotli: 59 },
+  'full:client-total:react19': { min: 69, gzip: 20 },
+  'full:client-total:react18': { min: 69, gzip: 21, brotli: 23 },
+  'default:dom/client:react19': { min: 69, gzip: 23, brotli: 35 },
+  'default:dom/client:react18': { min: 69, gzip: 20, brotli: 20 },
+  'default:client-total:react19': { min: 69, gzip: 21, brotli: 12 },
+  'default:client-total:react18': { min: 69, gzip: 20, brotli: 46 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === activityDisplayPropertyBase &&
+      fingerprintInputs(activityDisplayPropertyInputs, new URL('../', import.meta.url)) === activityDisplayPropertyFingerprint) {
+    return activityDisplayPropertyRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === firefoxMouseGettersBase &&
       fingerprintInputs(firefoxMouseGettersInputs, new URL('../', import.meta.url)) === firefoxMouseGettersFingerprint) {
     return firefoxMouseGettersRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

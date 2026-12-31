@@ -162,6 +162,28 @@ it('hides portal content and disconnects its effects without destroying its DOM'
   expect(log).toEqual(['on', 'off', 'on'])
 })
 
+it('hides and restores portal nodes with a display property but no CSS methods', () => {
+  const { render } = setup()
+  const target = document.createElement('div')
+  const tree = (mode: 'visible' | 'hidden') => (
+    <React.Activity mode={mode}>{createPortal(<span style={{ display: 'inline' }}>item</span>, target)}</React.Activity>
+  )
+  render(tree('visible'))
+  const node = target.querySelector('span')!
+  const originalStyle = node.style
+  Object.defineProperty(node, 'style', {
+    value: {
+      get display() { return originalStyle.display },
+      set display(value: string) { originalStyle.display = value },
+    },
+  })
+  render(tree('hidden'))
+  expect(originalStyle.display).toBe('none')
+  render(tree('visible'))
+  expect(target.querySelector('span')).toBe(node)
+  expect(originalStyle.display).toBe('inline')
+})
+
 it('disconnects class lifecycles without discarding the instance or state', async () => {
   const { render, container, unmount } = setup()
   const log: string[] = []
@@ -484,4 +506,24 @@ it('preserves layout cleanup order when insertion effects share a cleanup functi
   render(<React.Activity mode="hidden"><Child /></React.Activity>)
   await settle()
   expect(log).toEqual(['shared', 'middle'])
+})
+
+it('hides a form that has a field named style without throwing, as React does', async () => {
+  const { container, render } = setup()
+  const tree = (mode: 'visible' | 'hidden') => (
+    <React.Activity mode={mode}><form><input name="style" defaultValue="x" /><b>body</b></form></React.Activity>
+  )
+  render(tree('visible'))
+  const form = container.querySelector('form')!
+  const field = form.querySelector('input')!
+  // The browser returns the field for form.style. jsdom doesn't, so mirror it.
+  if ((form as any).style !== field) Object.defineProperty(form, 'style', { configurable: true, get: () => field })
+  expect(() => render(tree('hidden'))).not.toThrow()
+  await settle()
+  // React 19.3.1 writes display to the field it got in place of the style, and keeps the form shown.
+  expect((field as any).display).toBe('none')
+  expect(container.textContent).toBe('body')
+  expect(() => render(tree('visible'))).not.toThrow()
+  expect((field as any).display).toBe('')
+  expect(container.querySelector('form')).toBe(form)
 })
