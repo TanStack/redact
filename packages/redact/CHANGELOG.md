@@ -1,5 +1,11 @@
 # @tanstack/redact
 
+## 0.5.8
+
+### Patch Changes
+
+- Report unexpected DOM attributes during development hydration without removing them or triggering recovery. Honor suppressHydrationWarning and preserve generated Server Action transport attributes. ([#255](https://github.com/TanStack/redact/pull/255))
+
 ## 0.5.7
 
 ### Patch Changes
