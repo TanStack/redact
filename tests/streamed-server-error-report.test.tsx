@@ -58,6 +58,8 @@ it('reports React server Suspense errors like React before the boundaries resolv
 it.each([
   'NEXT_HTTP_ERROR_FALLBACK;404',
   'NEXT_REDIRECT;;%2Fdestination',
+  'NEXT_REDIRECT;;',
+  'NEXT_REDIRECT;replace;;307;',
   'NEXT_REDIRECT;replace;/destination?query=a;b;307;',
 ])('does not report framework navigation signal %s', async digest => {
   const { hydrateRoot: hydrateFrameworkRoot } = await import('../packages/redact/src/next/client')

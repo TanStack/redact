@@ -1265,7 +1265,7 @@ const inputCheckedCoercionRows = {
 }
 
 const annotatedServerErrorBase = '7ff1cfa47a059e3652eb4dfe48fd45c37337f85a'
-const annotatedServerErrorFingerprint = '769b001fdba7b8d16335b90496863438c7cb8fa09c0249ee763908500ee28d49'
+const annotatedServerErrorFingerprint = '406413cecb5855bbb5aaf964e14fbd6df3017defd081f1edad9856fb20c66592'
 const annotatedServerErrorInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
