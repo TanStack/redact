@@ -44,9 +44,15 @@ jobs:
       - name: Run Checks
         run: pnpm run test:pr
       - name: Check compatibility bundle size against base
-        run: node scripts/test-react-compatibility-size.mjs
-        env:
-          REACT_SIZE_BASE_REF: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          base_ref="$GITHUB_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # Checkout builds the synthetic merge commit. Its first parent is
+            # the base GitHub actually merged, which can differ from the event.
+            git rev-parse --verify --quiet 'HEAD^2^{commit}' > /dev/null
+            base_ref="$(git rev-parse --verify 'HEAD^1^{commit}')"
+          fi
+          REACT_SIZE_BASE_REF="$base_ref" node scripts/test-react-compatibility-size.mjs
 
   next-compatibility:
     uses: ./.github/workflows/next.yml
