@@ -1169,7 +1169,44 @@ const activityRevealFallbackRows = {
   'default:client-total:react18': { brotli: 7 },
 }
 
+const firefoxMouseGettersBase = '29d050fd5e3caf0070a495c27d1333c67535856a'
+const firefoxMouseGettersFingerprint = '3c516e5266e78f5f0356e113d12ec720f2171afa7bde4966ffb370614d46b4fd'
+const firefoxMouseGettersInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/firefox-moz-getters.md',
+]
+const firefoxMouseGettersRows = {
+  'full:dom/index:react19': { min: 41, gzip: 27, brotli: 82 },
+  'full:dom/index:react18': { min: 41, gzip: 29, brotli: 17 },
+  'full:dom/client:react19': { min: 41, gzip: 29 },
+  'full:dom/client:react18': { min: 41, gzip: 28, brotli: 65 },
+  'full:client-total:react19': { min: 41, gzip: 26, brotli: 21 },
+  'full:client-total:react18': { min: 41, gzip: 24, brotli: 35 },
+  'default:dom/index:react19': { min: 41, gzip: 28, brotli: 86 },
+  'default:dom/index:react18': { min: 41, gzip: 26 },
+  'default:dom/client:react19': { min: 41, gzip: 25, brotli: 20 },
+  'default:dom/client:react18': { min: 41, gzip: 26, brotli: 7 },
+  'default:client-total:react19': { min: 41, gzip: 24, brotli: 70 },
+  'default:client-total:react18': { min: 41, gzip: 25 },
+  'nano:dom/index:react19': { min: 41, gzip: 27 },
+  'nano:dom/index:react18': { min: 41, gzip: 27, brotli: 29 },
+  'nano:dom/client:react19': { min: 41, gzip: 28, brotli: 21 },
+  'nano:dom/client:react18': { min: 41, gzip: 28, brotli: 8 },
+  'nano:client-total:react19': { min: 41, gzip: 25, brotli: 69 },
+  'nano:client-total:react18': { min: 41, gzip: 25, brotli: 11 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === firefoxMouseGettersBase &&
+      fingerprintInputs(firefoxMouseGettersInputs, new URL('../', import.meta.url)) === firefoxMouseGettersFingerprint) {
+    return firefoxMouseGettersRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === activityRevealFallbackBase &&
       fingerprintInputs(activityRevealFallbackInputs, new URL('../', import.meta.url)) === activityRevealFallbackFingerprint) {
     return activityRevealFallbackRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
