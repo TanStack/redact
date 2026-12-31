@@ -4,7 +4,7 @@ import { attachRootFiber, createFiberRoot } from '../../root-internal';
 import { createHostNode, setProp } from '../../dom';
 import { attributeName, attributeValue, STRING_BOOLEAN_ATTRS } from '../../../core/attributes';
 import { getCurrentRoot, scheduleUpdate, discardPendingWork, discardPendingEffects, isThenable, findRoot, flushSyncWork, renderRoot, scheduleRootRender, recoverRootError, removeFiber } from '../../reconcile';
-import { isFunction, isReservedProp } from '../../../core/functions';
+import { checkedValue, isFunction, isReservedProp } from '../../../core/functions';
 import { clearHostContainer, documentMetadataParent, DOCUMENT_HEAD_TAGS, DOCUMENT_SHELL_TAGS } from '../../document-metadata';
 import { componentStack } from '../../error-info';
 export { reactId, forkId, assignReactIds } from '../../react-ids';
@@ -460,7 +460,7 @@ function queueHydrationFormState(el: Element, props: any, tag: string): void {
             // Mark checked as dirty before changing its default, including clean SSR
             // inputs whose client default differs. This also preserves radio groups.
             input.checked = input.checked;
-            input.defaultChecked = !!(props.checked ?? props.defaultChecked);
+            input.defaultChecked = checkedValue(props.checked ?? props.defaultChecked);
             // Like React, set the client name last so it applies to the right radio group.
             const { name } = props;
             if (name != null && typeof name !== 'function' && typeof name !== 'symbol' && typeof name !== 'boolean')

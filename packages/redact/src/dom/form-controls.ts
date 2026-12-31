@@ -1,4 +1,5 @@
 import { trackInputValue } from './dom';
+import { checkedValue } from '../core/functions';
 export function syncTextareaValue(el: HTMLTextAreaElement, props: any, mounting?: boolean): void {
     if (mounting) {
         const children = props.children;
@@ -22,10 +23,10 @@ export function syncTextareaValue(el: HTMLTextAreaElement, props: any, mounting?
 }
 export function syncInputValue(el: HTMLInputElement, props: any, prev?: any): void {
     if (!prev) {
-        el.checked = el.defaultChecked = !!(props.checked ?? props.defaultChecked);
+        el.checked = el.defaultChecked = checkedValue(props.checked ?? props.defaultChecked);
     }
     else if (props.checked != null) {
-        el.checked = !!props.checked;
+        el.checked = checkedValue(props.checked);
     }
     else if (props.defaultChecked != null) {
         el.defaultChecked = !!props.defaultChecked;

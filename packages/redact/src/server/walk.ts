@@ -1,4 +1,4 @@
-import { isTextContent } from '../core/functions';
+import { checkedValue, isTextContent } from '../core/functions';
 import { isFunction, isThenable } from '../core/functions'
 import { resolveClassProps } from '../core/class-props'
 import {
@@ -308,13 +308,13 @@ function walkHost(
     if (isInput && (k === 'defaultValue' || k === 'defaultChecked')) continue
     if (isSelect && (k === 'value' || k === 'defaultValue')) continue
     if (isOption && k === 'selected') continue
-    opts.emit(attrToHtml(k, props[k], isSvg))
+    opts.emit(attrToHtml(k, isInput && k === 'checked' ? checkedValue(props[k]) : props[k], isSvg))
   }
   if (inputValueAttr !== undefined) {
     opts.emit(attrToHtml('value', inputValueAttr, isSvg))
   }
   if (inputCheckedAttr !== undefined) {
-    opts.emit(attrToHtml('checked', inputCheckedAttr, isSvg))
+    opts.emit(attrToHtml('checked', checkedValue(inputCheckedAttr), isSvg))
   }
   if (isOption) {
     const selectVal = currentSelectValue()
