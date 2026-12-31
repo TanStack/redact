@@ -64,7 +64,7 @@ export const BOUNDARY_REVEAL_RUNTIME =
       `Promise.all(w).then(function(){$RC(i)},function(){$RB(i,1)});` +
     `};` +
     `window.$RB=function(i,e){` +
-      `var b=document.getElementById("B:"+i);if(!b){delete c[i];return}` +
+      `var b=document.getElementById("B:"+i);if(!b){$RC(i);return}` +
       `var m=b.previousSibling;if(m&&m.nodeType===8)m.data=(e?"$E":"$!")+i;` +
       `b.removeAttribute("id");if(c[i]){var f=c[i];delete c[i];f()}` +
     `};` +

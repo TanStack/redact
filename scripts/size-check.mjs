@@ -283,7 +283,7 @@ const HYDRATION_EXTRA_ATTRIBUTES_SIZE_ALLOWANCE = {
 // Measured fixed caps for retiring removed streaming boundaries.
 const DELETED_PENDING_RANGES_SIZE_ALLOWANCE = {
   'redact/dom-client': [51, 49],
-  'redact/server': [24, 27],
+  'redact/server': [24, 28],
   'client total': [47, 45],
   'client total (default Vite)': [51, 50],
   'redact/dom-client (activity=stub)': [50, 51],

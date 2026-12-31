@@ -108,3 +108,32 @@ it('does not let a retired subscription dispose a newer registration for the sam
   expect(first).not.toHaveBeenCalled()
   expect(second).toHaveBeenCalledTimes(1)
 })
+
+it('removes a late transport when its stylesheet fails after the boundary is deleted', async () => {
+  const container = document.createElement('div')
+  container.innerHTML = '<!--$?0--><div id="B:0"><i>LOADING</i></div><!--/$-->'
+  document.body.append(container)
+  cleanup.push(() => container.remove())
+  new Function(BOUNDARY_REVEAL_RUNTIME)()
+  const root = hydrateRoot(container, <Suspense fallback={<i>LOADING</i>}><b>READY</b></Suspense>)
+  cleanup.push(() => root.unmount())
+
+  const transport = document.createElement('div')
+  transport.id = 'S:0'
+  transport.hidden = true
+  transport.textContent = 'READY'
+  document.body.append(transport)
+  cleanup.push(() => transport.remove())
+  ;(window as any).$RL(0, [['/pending-boundary.css', 'default']])
+  const stylesheet = document.head.querySelector('link[href="/pending-boundary.css"]')!
+  expect(stylesheet).not.toBeNull()
+  cleanup.push(() => stylesheet.remove())
+  flushSync(() => root.render(<strong>REPLACEMENT</strong>))
+  expect(document.getElementById('B:0')).toBeNull()
+  stylesheet.dispatchEvent(new Event('error'))
+
+  await Promise.resolve()
+  await Promise.resolve()
+  expect(transport.isConnected).toBe(false)
+  expect(container.textContent).toBe('REPLACEMENT')
+})
