@@ -1287,7 +1287,34 @@ const annotatedServerErrorRows = {
   'default:client-total:react18': { min: 292, gzip: 110, brotli: 38 },
 }
 
+const forwardRefPropsIdentityBase = '4555ee77e2682935242ff4f03730385e6aac069e'
+const forwardRefPropsIdentityFingerprint = 'ff01dda0fb030358a8181a5d7908827a921b397a8c203b7b7bb3bcb8d4df951c'
+const forwardRefPropsIdentityInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/preserve-forward-ref-props.md',
+]
+const forwardRefPropsIdentityRows = {
+  'full:dom/client:react19': { min: 63, gzip: 20, brotli: 78 },
+  'full:dom/client:react18': { min: 63, gzip: 19, brotli: 15 },
+  'full:client-total:react19': { min: 63, gzip: 27 },
+  'full:client-total:react18': { min: 63, gzip: 31 },
+  'default:dom/client:react19': { min: 63, gzip: 27, brotli: 7 },
+  'default:dom/client:react18': { min: 63, gzip: 27 },
+  'default:client-total:react19': { min: 63, gzip: 21, brotli: 21 },
+  'default:client-total:react18': { min: 63, gzip: 25, brotli: 36 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === forwardRefPropsIdentityBase &&
+      fingerprintInputs(forwardRefPropsIdentityInputs, new URL('../', import.meta.url)) === forwardRefPropsIdentityFingerprint) {
+    return forwardRefPropsIdentityRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === annotatedServerErrorBase &&
       fingerprintInputs(annotatedServerErrorInputs, new URL('../', import.meta.url)) === annotatedServerErrorFingerprint) {
     return annotatedServerErrorRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
