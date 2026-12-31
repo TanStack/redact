@@ -1322,6 +1322,8 @@ export function removeFiber(fiber: Fiber, remove = true): void {
     disconnectClass(fiber, true);
     // Detach ref
     detachRef(fiber.cr ?? fiber.ref, fiber);
+    if (process.env.NODE_ENV !== 'production' && fiber.n && devToolsMetadata.hosts.get(fiber.n) === fiber)
+        devToolsMetadata.hosts.delete(fiber.n);
     const singleton = !!fiber.n && fiber.n === documentSingleton(fiber);
     if (singleton && remove)
         clearAttributes(fiber.n as Element);
