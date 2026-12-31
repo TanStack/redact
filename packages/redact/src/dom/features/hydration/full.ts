@@ -104,7 +104,8 @@ export function endHydration(root: FiberRoot): void {
     root.h = false;
     root.r.hc = undefined;
 }
-interface HydrateRootOptions {
+export interface HydrateRootOptions {
+    handlesServerSuspenseDigest?: (digest: string) => boolean;
     formState?: unknown[] | null;
     identifierStrategy?: 'react';
     identifierPrefix?: string;
@@ -539,6 +540,7 @@ export function deferHydration(_fiber: Fiber, thenable: Promise<any>): boolean {
 }
 export function hydrateRootImpl(container: Element | Document, initialChildren: ReactNode, options: HydrateRootOptions): HydratedRoot {
     const root = createFiberRoot(container, options);
+    if (options.handlesServerSuspenseDigest) root.hse = options.handlesServerSuspenseDigest;
     if (options.formState)
         hydratedFormStates.set(root, {
             value: options.formState[0],

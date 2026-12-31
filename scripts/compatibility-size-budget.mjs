@@ -1264,7 +1264,34 @@ const inputCheckedCoercionRows = {
   'nano:client-total:react18': { min: 54, gzip: 19, brotli: 33 },
 }
 
+const annotatedServerErrorBase = '61a478f64f0e2e53d145d7b2ff554327e33abc34'
+const annotatedServerErrorFingerprint = '0881c946d1e37207508d548fc331d1f8293994663c3288093e82dda9f172eed9'
+const annotatedServerErrorInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/report-hydrated-server-errors.md',
+]
+const annotatedServerErrorRows = {
+  'full:dom/client:react19': { min: 292, gzip: 97, brotli: 124 },
+  'full:dom/client:react18': { min: 292, gzip: 98, brotli: 124 },
+  'full:client-total:react19': { min: 292, gzip: 106, brotli: 141 },
+  'full:client-total:react18': { min: 292, gzip: 104, brotli: 109 },
+  'default:dom/client:react19': { min: 292, gzip: 104, brotli: 123 },
+  'default:dom/client:react18': { min: 292, gzip: 108, brotli: 103 },
+  'default:client-total:react19': { min: 292, gzip: 112, brotli: 92 },
+  'default:client-total:react18': { min: 292, gzip: 110, brotli: 38 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === annotatedServerErrorBase &&
+      fingerprintInputs(annotatedServerErrorInputs, new URL('../', import.meta.url)) === annotatedServerErrorFingerprint) {
+    return annotatedServerErrorRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === inputCheckedCoercionBase &&
       fingerprintInputs(inputCheckedCoercionInputs, new URL('../', import.meta.url)) === inputCheckedCoercionFingerprint) {
     return inputCheckedCoercionRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

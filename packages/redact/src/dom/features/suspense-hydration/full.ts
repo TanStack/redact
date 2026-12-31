@@ -40,11 +40,19 @@ function rehydrateBoundary(fiber: Fiber): void {
         runEffects(root);
     }));
 }
-function reportServerFailure(fiber: Fiber): void {
-    const error = new Error(process.env.NODE_ENV !== 'production' ? 'Switched to client rendering because the server render did not complete.' : '');
+function reportServerFailure(fiber: Fiber, data?: DOMStringMap): void {
+    const development = process.env.NODE_ENV !== 'production';
+    // React uses the server message verbatim and falls back to its generic message.
+    const error = new Error(development ? data ? data.msg || 'The server could not finish this Suspense boundary, likely due to an error during server rendering. Switched to client rendering.'
+        : 'Switched to client rendering because the server render did not complete.' : '') as Error & { digest?: string | undefined };
+    if (data) {
+        error.stack = development && data.stck || '';
+        error.digest = data.dgst;
+    }
+    const stack = development && data?.cstck || null;
     const handler = findRoot(fiber)?.re;
     if (handler) {
-        if (process.env.NODE_ENV !== 'production') runWithOwnerStack(readOwnerStack(fiber), () => handler(error, { componentStack: null }));
+        if (development) runWithOwnerStack(readOwnerStack(fiber), () => handler(error, { componentStack: stack }));
         else handler(error, { componentStack: null });
     }
     else
@@ -103,6 +111,12 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
     if (pendingBoundary >= 2) {
         if (pendingBoundary === 3)
             queueCommitEffects(() => reportServerFailure(fiber));
+        else if (startMark.data === '$!') {
+            const data = (startMark.nextSibling as HTMLElement | null)?.dataset || {};
+            // An empty digest marks a boundary that asked for client rendering, which React does not report.
+            if (data.dgst !== '' && !(data.dgst && findRoot(fiber)?.hse?.(data.dgst)))
+                queueCommitEffects(() => reportServerFailure(fiber, data));
+        }
         recoverBoundaryHydration(fiber, props.children, startMark.parentNode!, startMark, endMark, true);
         // Client rendering now owns the range. The server failure markers have no retry to coordinate.
         queueMutation(() => {
