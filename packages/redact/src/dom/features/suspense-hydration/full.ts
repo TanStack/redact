@@ -1,6 +1,6 @@
 import { readOwnerStack, runWithOwnerStack } from '../../../core/devtools';
 import type { Fiber } from '../../../core';
-import { checkpointCommit, rewindCommit, queueMutation, onCommitFailure, onCommitRollback, commitSynchronously } from '../../commit';
+import { checkpointCommit, rewindCommit, queueCommitEffects, queueMutation, onCommitFailure, onCommitRollback, commitSynchronously } from '../../commit';
 import { findRoot, unmountAllChildren, withCurrentRoot, runEffects, discardPendingWork, reconcileRaw, isThenable } from '../../reconcile';
 import { HydrationCursor, setHydrationCursor, clearHydrationCursor, advanceCursorPast, isHydrationBailout } from '../hydration';
 import { renderSuspense, scheduleRetry, retryHydration } from '../suspense/full';
@@ -102,7 +102,7 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
     };
     if (pendingBoundary >= 2) {
         if (pendingBoundary === 3)
-            reportServerFailure(fiber);
+            queueCommitEffects(() => reportServerFailure(fiber));
         recoverBoundaryHydration(fiber, props.children, startMark.parentNode!, startMark, endMark, true);
         // Client rendering now owns the range. The server failure markers have no retry to coordinate.
         queueMutation(() => {
