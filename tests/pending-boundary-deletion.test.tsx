@@ -137,3 +137,24 @@ it('removes a late transport when its stylesheet fails after the boundary is del
   expect(transport.isConnected).toBe(false)
   expect(container.textContent).toBe('REPLACEMENT')
 })
+
+it.each([
+  ['a changed fallback', <i>OLD</i>, <i>NEW</i>, 'NEW'],
+  ['a new fallback root', <i>OLD</i>, <b>SPIN</b>, 'SPIN'],
+  ['a fallback that was empty', null, <b>SPIN</b>, 'SPIN'],
+] as const)('shows %s while a hydrated stream boundary is pending', async (_, before, after, text) => {
+  const child = (() => { function Child(): any { throw new Promise(() => {}) } return <Child /> })()
+  const tree = (fallback: any) => <main><Suspense fallback={fallback}>{child}</Suspense><em>STAYS</em></main>
+  const stream = await renderToReadableStream(tree(before))
+  const shell = new TextDecoder().decode((await stream.getReader().read()).value)
+  const container = document.createElement('div')
+  container.innerHTML = shell
+  document.body.append(container)
+  cleanup.push(() => container.remove())
+  for (const script of container.querySelectorAll('script')) new Function(script.textContent!)()
+  const root = hydrateRoot(container, tree(before), { onRecoverableError() {} })
+  cleanup.push(() => root.unmount())
+  flushSync(() => root.render(tree(after)))
+  // React 19.3.1 client-renders the pending boundary and shows only the new fallback.
+  expect(container.querySelector('main')?.textContent).toBe(text + 'STAYS')
+})
