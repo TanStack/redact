@@ -1120,7 +1120,40 @@ const pendingFallbackSuspendRows = {
   'nano:client-total:react18': { min: 37, gzip: 17 },
 }
 
+const renderToStringSuspenseBase = '148c1c1e4b3c954d5f361326a6ff51788c2509a3'
+const renderToStringSuspenseFingerprint = '35111283a5bb2855a6d434ecffd28c0059081a19e9e938e8de17102592de5d2e'
+const renderToStringSuspenseInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/rendertostring-suspense-client-render.md',
+]
+const renderToStringSuspenseRows = {
+  'full:dom/client:react19': { min: 8, gzip: 3 },
+  'full:dom/client:react18': { min: 8, gzip: 2 },
+  'full:server/index:react19': { min: 19, gzip: 5, brotli: 17 },
+  'full:server/index:react18': { min: 19, gzip: 6, brotli: 10 },
+  'full:client-total:react19': { min: 8, gzip: 3 },
+  'full:client-total:react18': { min: 8, gzip: 5, brotli: 35 },
+  'default:dom/client:react19': { min: 8, gzip: 1, brotli: 19 },
+  'default:dom/client:react18': { min: 8, gzip: 4 },
+  'default:server/index:react19': { min: 19, gzip: 5, brotli: 17 },
+  'default:server/index:react18': { min: 19, gzip: 6, brotli: 10 },
+  'default:client-total:react19': { min: 8, gzip: 3, brotli: 5 },
+  'default:client-total:react18': { min: 8, gzip: 1 },
+  'nano:server/index:react19': { min: 19, gzip: 5, brotli: 17 },
+  'nano:server/index:react18': { min: 19, gzip: 6, brotli: 10 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === renderToStringSuspenseBase &&
+      fingerprintInputs(renderToStringSuspenseInputs, new URL('../', import.meta.url)) === renderToStringSuspenseFingerprint) {
+    return renderToStringSuspenseRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === pendingFallbackSuspendBase &&
       fingerprintInputs(pendingFallbackSuspendInputs, new URL('../', import.meta.url)) === pendingFallbackSuspendFingerprint) {
     return pendingFallbackSuspendRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
