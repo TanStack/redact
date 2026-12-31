@@ -61,6 +61,7 @@ it.each([
   'NEXT_REDIRECT;;',
   'NEXT_REDIRECT;replace;;307;',
   'NEXT_REDIRECT;replace;/destination?query=a;b;307;',
+  'NEXT_REDIRECT;replace;/destination?query=a;\nb;307;',
 ])('does not report framework navigation signal %s', async digest => {
   const { hydrateRoot: hydrateFrameworkRoot } = await import('../packages/redact/src/next/client')
   const container = document.createElement('div')
