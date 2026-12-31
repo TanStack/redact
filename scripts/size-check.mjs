@@ -282,19 +282,19 @@ const HYDRATION_EXTRA_ATTRIBUTES_SIZE_ALLOWANCE = {
 
 // Measured fixed caps for retiring removed streaming boundaries.
 const DELETED_PENDING_RANGES_SIZE_ALLOWANCE = {
-  'redact/dom-client': [62, 60],
+  'redact/dom-client': [59, 56],
   'redact/server': [24, 28],
-  'client total': [57, 55],
-  'client total (default Vite)': [61, 60],
-  'redact/dom-client (activity=stub)': [60, 61],
-  'redact/dom-client (fragmentRefs=stub)': [62, 62],
-  'redact/dom-client (viewTransitions=stub)': [59, 61],
-  'redact/dom-client (portal=stub)': [60, 61],
-  'redact/dom-client (context=stub)': [61, 54],
-  'redact/dom-client (memo=stub)': [59, 61],
-  'redact/dom-client (forwardRef=stub)': [61, 61],
-  'redact/dom-client (lazy=stub)': [59, 62],
-  'redact/dom-client (classComponents=stub)': [63, 63],
+  'client total': [54, 52],
+  'client total (default Vite)': [56, 58],
+  'redact/dom-client (activity=stub)': [58, 58],
+  'redact/dom-client (fragmentRefs=stub)': [61, 58],
+  'redact/dom-client (viewTransitions=stub)': [55, 56],
+  'redact/dom-client (portal=stub)': [58, 56],
+  'redact/dom-client (context=stub)': [58, 51],
+  'redact/dom-client (memo=stub)': [55, 57],
+  'redact/dom-client (forwardRef=stub)': [57, 56],
+  'redact/dom-client (lazy=stub)': [56, 58],
+  'redact/dom-client (classComponents=stub)': [59, 58],
   'redact/dom-client (nano)': [5, 4],
 }
 
