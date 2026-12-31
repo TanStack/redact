@@ -1264,8 +1264,8 @@ const inputCheckedCoercionRows = {
   'nano:client-total:react18': { min: 54, gzip: 19, brotli: 33 },
 }
 
-const annotatedServerErrorBase = '7ff1cfa47a059e3652eb4dfe48fd45c37337f85a'
-const annotatedServerErrorFingerprint = '406413cecb5855bbb5aaf964e14fbd6df3017defd081f1edad9856fb20c66592'
+const annotatedServerErrorBase = '61a478f64f0e2e53d145d7b2ff554327e33abc34'
+const annotatedServerErrorFingerprint = '0881c946d1e37207508d548fc331d1f8293994663c3288093e82dda9f172eed9'
 const annotatedServerErrorInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
