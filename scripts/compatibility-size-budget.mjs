@@ -1310,7 +1310,45 @@ const forwardRefPropsIdentityRows = {
   'default:client-total:react18': { min: 63, gzip: 25, brotli: 36 },
 }
 
+const customFormResetMethodsBase = 'eaf3a8bce075900acc028959610fab9209236093'
+const customFormResetMethodsFingerprint = '51500877b7baa9b24cc9876f3e42f38ec73b6195b20587c73e407dd9bda80b45'
+const customFormResetMethodsInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/respect-form-reset-overrides.md',
+]
+const customFormResetMethodsRows = {
+  'full:dom/index:react19': { min: 122, gzip: 48 },
+  'full:dom/index:react18': { min: 122, gzip: 54, brotli: 57 },
+  'full:dom/client:react19': { min: 122, gzip: 39, brotli: 9 },
+  'full:dom/client:react18': { min: 122, gzip: 40 },
+  'full:client-total:react19': { min: 122, gzip: 42, brotli: 16 },
+  'full:client-total:react18': { min: 122, gzip: 43, brotli: 54 },
+  'default:dom/index:react19': { min: 122, gzip: 48, brotli: 22 },
+  'default:dom/index:react18': { min: 122, gzip: 48, brotli: 26 },
+  'default:dom/client:react19': { min: 122, gzip: 42, brotli: 99 },
+  'default:dom/client:react18': { min: 122, gzip: 43, brotli: 117 },
+  'default:client-total:react19': { min: 122, gzip: 47, brotli: 37 },
+  'default:client-total:react18': { min: 122, gzip: 46, brotli: 19 },
+  'nano:dom/index:react19': { min: 122, gzip: 43, brotli: 29 },
+  'nano:dom/index:react18': { min: 122, gzip: 43, brotli: 35 },
+  'nano:dom/client:react19': { min: 122, gzip: 42, brotli: 31 },
+  'nano:dom/client:react18': { min: 122, gzip: 42, brotli: 77 },
+  'nano:client-total:react19': { min: 122, gzip: 42, brotli: 90 },
+  'nano:client-total:react18': { min: 122, gzip: 43, brotli: 21 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (metric !== 'min' && metric !== 'gzip' && metric !== 'brotli') return 0
+  if (base === customFormResetMethodsBase &&
+      fingerprintInputs(customFormResetMethodsInputs, new URL('../', import.meta.url)) === customFormResetMethodsFingerprint) {
+    return customFormResetMethodsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === forwardRefPropsIdentityBase &&
       fingerprintInputs(forwardRefPropsIdentityInputs, new URL('../', import.meta.url)) === forwardRefPropsIdentityFingerprint) {
     return forwardRefPropsIdentityRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

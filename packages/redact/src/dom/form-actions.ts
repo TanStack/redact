@@ -9,7 +9,9 @@ const listening = new WeakSet<Node>();
 const handled = new WeakSet<Event>();
 export const formActions = new WeakMap<Element, (data: FormData) => unknown>();
 function resetForm(form: HTMLFormElement, owner: Fiber): void {
-    form.ownerDocument.defaultView!.HTMLFormElement.prototype.reset.call(form);
+    const reset = form.reset;
+    // A control named "reset" can shadow the method in browsers.
+    Reflect.apply(typeof reset === 'function' ? reset : form.ownerDocument.defaultView!.HTMLFormElement.prototype.reset, form, []);
     walkRetained(owner.r!.r, fiber => {
         const props = fiber.m;
         if (fiber.n && props && (fiber.n as HTMLInputElement).form === form) {
@@ -59,9 +61,17 @@ export function bindForm(fiber: Fiber, onError: (fiber: Fiber, error: unknown) =
         scope.d.then(() => {
             if (owner.u || generation !== state.g)
                 return;
-            if (!scope.f)
-                resetForm(form, owner);
-            publishForm(state, idleFormStatus);
+            try {
+                if (!scope.f)
+                    resetForm(form, owner);
+            }
+            catch (error) {
+                queueMicrotask(() => { throw error; });
+            }
+            finally {
+                if (!owner.u && generation === state.g)
+                    publishForm(state, idleFormStatus);
+            }
             if (scope.f && !scope.h)
                 onError(owner, scope.e);
         });
