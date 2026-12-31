@@ -12,8 +12,9 @@ export function createSyntheticEvent(native: Event) {
     stopImmediatePropagation() { stopped = true; native.stopImmediatePropagation() },
     persist() {},
   }
+  // Skip Firefox-only moz* getters: reading them logs deprecation warnings.
   for (const key in native) {
-    if (!(key in event)) {
+    if (!(key in event) && key !== 'mozPressure' && key !== 'mozInputSource') {
       const value = (native as any)[key]
       event[key] = isFunction(value) ? value.bind(native) : value
     }
