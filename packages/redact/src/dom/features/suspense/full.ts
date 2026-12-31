@@ -28,7 +28,8 @@ interface SuspenseState {
     b?: Comment;
     e?: Comment;
     r?: any;
-    w?: boolean;
+    w?: true | HTMLElement;
+    x?: () => void;
     u?: boolean;
     // Re-suspend preservation:
     d?: HiddenNode[] | null;
@@ -149,14 +150,15 @@ export function renderSuspense(fiber: Fiber): void {
         }
     }
     if (state.w && state.b && state.e) {
-        if (state.b.data === '$?' || state.b.data === '$~') {
-            if (!root?.h && props.children !== fiber.m?.children) {
+        if (state.b.data.startsWith('$?') || state.b.data === '$~') {
+            if (!root?.h && (props.children !== fiber.m?.children || props.fallback !== fiber.m?.fallback)) {
                 ;
                 (state.b as any)._reactRetry = undefined;
                 recoverBoundaryHydration(fiber, props.children, state.b.parentNode!, state.b, state.e, true);
                 fiber.m = props;
                 return;
             }
+            if (state.w !== true) renderContextConsumers(fiber);
             state.r = props.children;
             fiber.m = props;
             return;

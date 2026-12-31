@@ -1,6 +1,6 @@
 import { readOwnerStack, runWithOwnerStack } from '../../../core/devtools';
 import type { Fiber } from '../../../core';
-import { checkpointCommit, rewindCommit, queueMutation, onCommitFailure, commitSynchronously } from '../../commit';
+import { checkpointCommit, rewindCommit, queueMutation, onCommitFailure, onCommitRollback, commitSynchronously } from '../../commit';
 import { findRoot, unmountAllChildren, withCurrentRoot, runEffects, discardPendingWork, reconcileRaw, isThenable } from '../../reconcile';
 import { HydrationCursor, setHydrationCursor, clearHydrationCursor, advanceCursorPast, isHydrationBailout } from '../hydration';
 import { renderSuspense, scheduleRetry, retryHydration } from '../suspense/full';
@@ -50,7 +50,9 @@ function reportServerFailure(fiber: Fiber): void {
         console.error(error);
 }
 export function recoverBoundaryHydration(fiber: Fiber, children: any, parent: Node, startMark: Comment | null, endMark: Comment | null, retryBoundary?: boolean): void {
+    const dispose = fiber.b?.x;
     const clear = () => {
+        if (dispose) queueMutation(dispose);
         if (startMark && endMark)
             clearBoundaryRange(startMark, endMark);
         else
@@ -161,6 +163,7 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
     // Pending: fallback DOM lives inside <div id="B:ID">. Hydrate the fallback
     // React subtree against that div's children.
     const bDiv = document.getElementById(`B:${id}`);
+    fiber.b.w = bDiv ?? true;
     try {
         if (bDiv) {
             setHydrationCursor(fiber, new HydrationCursor(bDiv));
@@ -180,7 +183,11 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
         clearHydrationCursor(fiber);
     }
     advanceCursorPast(fiber.p!, endMark);
-    (globalThis as any).$RH?.(id, () => rehydrateBoundary(fiber));
+    const dispose = (globalThis as any).$RH?.(id, () => {
+        if (!fiber.u && !fiber.pd) rehydrateBoundary(fiber);
+    });
+    fiber.b.x = dispose;
+    if (dispose) onCommitRollback(dispose);
     // If the inline runtime isn't present, nothing external will mark us dy.
     fiber.m = props;
 }

@@ -1016,7 +1016,51 @@ const portalSiblingLinksRows = {
   'nano:client-total:react18': { min: 243, gzip: 97, brotli: 77 },
 }
 
+// Exact compatibility deltas for retiring removed streaming boundaries.
+const deletedPendingRangesBase = '856fcaf6f10d2292f441c5824a2e41675e7d5e66'
+const deletedPendingRangesFingerprint = 'bf4c605c9b143e8c4fa12e1a085c5970a21537851d456f676277542c0762c61c'
+const deletedPendingRangesInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/pending-boundary-deletion.md',
+]
+const deletedPendingRangesRows = {
+  'full:dom/index:react19': { min: 205, gzip: 86, brotli: 41 },
+  'full:dom/index:react18': { min: 205, gzip: 86, brotli: 67 },
+  'full:dom/client:react19': { min: 383, gzip: 163, brotli: 136 },
+  'full:dom/client:react18': { min: 383, gzip: 163, brotli: 209 },
+  'full:server/index:react19': { min: 89, gzip: 29, brotli: 8 },
+  'full:server/index:react18': { min: 89, gzip: 28, brotli: 9 },
+  'full:client-total:react19': { min: 379, gzip: 130, brotli: 154 },
+  'full:client-total:react18': { min: 379, gzip: 142, brotli: 214 },
+  'default:dom/index:react19': { min: 205, gzip: 77, brotli: 35 },
+  'default:dom/index:react18': { min: 205, gzip: 79, brotli: 49 },
+  'default:dom/client:react19': { min: 379, gzip: 156, brotli: 142 },
+  'default:dom/client:react18': { min: 379, gzip: 160, brotli: 117 },
+  'default:server/index:react19': { min: 89, gzip: 29, brotli: 8 },
+  'default:server/index:react18': { min: 89, gzip: 28, brotli: 9 },
+  'default:client-total:react19': { min: 379, gzip: 146, brotli: 108 },
+  'default:client-total:react18': { min: 379, gzip: 155, brotli: 184 },
+  'nano:dom/index:react19': { min: 205, gzip: 81, brotli: 41 },
+  'nano:dom/index:react18': { min: 205, gzip: 79, brotli: 68 },
+  'nano:dom/client:react19': { min: 205, gzip: 89, brotli: 77 },
+  'nano:dom/client:react18': { min: 205, gzip: 90, brotli: 20 },
+  'nano:server/index:react19': { min: 89, gzip: 29, brotli: 8 },
+  'nano:server/index:react18': { min: 89, gzip: 28, brotli: 9 },
+  'nano:client-total:react19': { min: 205, gzip: 80, brotli: 118 },
+  'nano:client-total:react18': { min: 205, gzip: 79, brotli: 118 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
+  if (base === deletedPendingRangesBase &&
+      fingerprintInputs(deletedPendingRangesInputs, new URL('../', import.meta.url)) === deletedPendingRangesFingerprint) {
+    return deletedPendingRangesRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === portalSiblingLinksBase &&
       fingerprintInputs(portalSiblingLinksInputs, new URL('../', import.meta.url)) === portalSiblingLinksFingerprint) {
     const value = portalSiblingLinksRows[[row.profile, row.entry, row.target].join(':')]?.[metric]

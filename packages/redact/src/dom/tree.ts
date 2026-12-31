@@ -20,6 +20,8 @@ export function getHostParent(fiber: Fiber): Node {
     while (p) {
         if (p.t === FiberTag.Host)
             return p.n!;
+        if (p.t === FiberTag.Suspense && p.b?.w && p.b.w !== true)
+            return p.b.w;
         if (p.t === FiberTag.Root || p.t === FiberTag.Portal) {
             return (p.t === FiberTag.Portal && (p.v ?? p.m)?.container) || p.i || p.n || p.r?.c;
         }
