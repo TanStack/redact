@@ -1276,7 +1276,12 @@ function renderPendingFiber(fiber: Fiber): void {
 export function hasPendingFiber(fiber: Fiber): boolean {
     if (fiber.su) return false;
     if (fiber.g || CAPABILITIES.o?.(fiber)) return true;
-    return !!visitChildren(fiber, hasPendingFiber);
+    if (visitChildren(fiber, hasPendingFiber)) {
+        // A nested boundary can use the work already found by this scan.
+        if (fiber.t === FiberTag.Suspense && fiber.b) fiber.b.q = true;
+        return true;
+    }
+    return false;
 }
 function renderChildChain(parent: Fiber): void {
     visitChildren(parent, renderNode, undefined, true);

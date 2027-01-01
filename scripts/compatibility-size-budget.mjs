@@ -1564,8 +1564,39 @@ const incompleteReactStreamRows = {
   'default:client-total:react18': { min: 392, gzip: 157, brotli: 204 },
 }
 
+const steadySuspensePrimaryBase = '0d9c068c59fa0d5a300263243606b792862a556b'
+const steadySuspensePrimaryFingerprint = '9c057e81f2a606124357942b00998f00647716db56dc6dad5c9acdf33bd4f354'
+const steadySuspensePrimaryInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/steady-suspense-primary.md',
+]
+const steadySuspensePrimaryRows = {
+  'full:dom/index:react19': { min: 32, gzip: 14 },
+  'full:dom/index:react18': { min: 32, gzip: 13, brotli: 19 },
+  'full:dom/client:react19': { min: 161, gzip: 52, brotli: 73 },
+  'full:dom/client:react18': { min: 161, gzip: 53, brotli: 9 },
+  'full:client-total:react19': { min: 161, gzip: 59, brotli: 73 },
+  'full:client-total:react18': { min: 161, gzip: 51, brotli: 8 },
+  'default:dom/index:react19': { min: 32, gzip: 16, brotli: 10 },
+  'default:dom/index:react18': { min: 32, gzip: 16 },
+  'default:dom/client:react19': { min: 161, gzip: 60, brotli: 68 },
+  'default:dom/client:react18': { min: 161, gzip: 63, brotli: 49 },
+  'default:client-total:react19': { min: 161, gzip: 47, brotli: 51 },
+  'default:client-total:react18': { min: 161, gzip: 43, brotli: 7 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
   if (metric !== 'min' && metric !== 'gzip' && metric !== 'brotli') return 0
+  if (base === steadySuspensePrimaryBase &&
+      fingerprintInputs(steadySuspensePrimaryInputs, new URL('../', import.meta.url)) === steadySuspensePrimaryFingerprint) {
+    return steadySuspensePrimaryRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === incompleteReactStreamBase &&
       fingerprintInputs(incompleteReactStreamInputs, new URL('../', import.meta.url)) === incompleteReactStreamFingerprint) {
     return incompleteReactStreamRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
