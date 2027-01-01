@@ -1,5 +1,11 @@
 # @tanstack/redact
 
+## 0.5.15
+
+### Patch Changes
+
+- Report repeated promise suspension outside a Suspense boundary instead of retrying forever on the client. ([#272](https://github.com/TanStack/redact/pull/272))
+
 ## 0.5.14
 
 ### Patch Changes
