@@ -1,5 +1,11 @@
 # @tanstack/redact
 
+## 0.5.16
+
+### Patch Changes
+
+- Recover pending React Suspense boundaries on the client when the server response ends without revealing them. Explicitly postponed boundaries still wait for their continuation. ([#273](https://github.com/TanStack/redact/pull/273))
+
 ## 0.5.15
 
 ### Patch Changes
