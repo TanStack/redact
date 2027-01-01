@@ -496,6 +496,25 @@ const RETAINED_LOCALE_LAYOUT_SIZE_ALLOWANCE = {
   'redact/dom-client (nano)': [2, 2],
 }
 
+// Measured SVG gradient stop correctness costs, [source, built] gzip bytes.
+const SVG_GRADIENT_STOP_SIZE_ALLOWANCE = {
+  'redact/dom-client': [17, 18],
+  'redact/server': [15, 14],
+  'client total': [16, 17],
+  'client total (default Vite)': [18, 18],
+  'redact/dom-client (activity=stub)': [19, 19],
+  'redact/dom-client (fragmentRefs=stub)': [17, 18],
+  'redact/dom-client (viewTransitions=stub)': [19, 20],
+  'redact/dom-client (portal=stub)': [18, 19],
+  'redact/dom-client (context=stub)': [17, 18],
+  'redact/dom-client (memo=stub)': [19, 19],
+  'redact/dom-client (forwardRef=stub)': [18, 15],
+  'redact/dom-client (lazy=stub)': [17, 19],
+  'redact/dom-client (classComponents=stub)': [17, 18],
+  'redact/dom-client (hydration=stub)': [19, 17],
+  'redact/dom-client (nano)': [20, 20],
+}
+
 let failed = false
 for (const tree of ['src', 'dist']) {
   for (const row of await measureSizes(tree)) {
@@ -507,7 +526,8 @@ for (const tree of ['src', 'dist']) {
     const customFormResetAllowance = CUSTOM_FORM_RESET_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0
     const adjacentRootViewAllowance = ADJACENT_ROOT_VIEW_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0
     const retainedLocaleLayoutAllowance = RETAINED_LOCALE_LAYOUT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0
-    const budget = baseBudget === undefined ? undefined : baseBudget + netZeroStoreAllowance + retainedLocaleLayoutAllowance + adjacentRootViewAllowance + customFormResetAllowance + forwardRefAllowance + devHostMetadataAllowance + (ANNOTATED_SERVER_ERROR_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (INPUT_CHECKED_COERCION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ACTIVITY_DISPLAY_PROPERTY_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (FIREFOX_MOUSE_GETTERS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ACTIVITY_REVEAL_FALLBACK_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (RENDER_TO_STRING_SUSPENSE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (UNNAMED_VIEW_TRANSITION_IDS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (COMMIT_EVENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (FOREIGN_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (NULLISH_CLASS_NAME_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (LAZY_MEMO_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (SUSPENDED_PORTAL_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (EMPTY_STYLE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_ATTRIBUTE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (OWNER_DOCUMENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (DEFERRED_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_MISMATCH_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (WAITING_SUSPENSE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (STORE_HYDRATION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ROOT_TRANSITION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (QUEUE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (TRANSITION_ERROR_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + serverWrapperAllowance + (SUSPENDED_TEXT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (RETIRED_MARKERS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HOST_REMOVAL_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (PORTAL_SIBLING_LINKS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_EXTRA_ATTRIBUTES_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (DELETED_PENDING_RANGES_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (LATE_STREAM_RANGE_RETIREMENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (PENDING_FALLBACK_SUSPEND_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0)
+    const svgGradientStopAllowance = SVG_GRADIENT_STOP_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0
+    const budget = baseBudget === undefined ? undefined : baseBudget + netZeroStoreAllowance + svgGradientStopAllowance + retainedLocaleLayoutAllowance + adjacentRootViewAllowance + customFormResetAllowance + forwardRefAllowance + devHostMetadataAllowance + (ANNOTATED_SERVER_ERROR_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (INPUT_CHECKED_COERCION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ACTIVITY_DISPLAY_PROPERTY_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (FIREFOX_MOUSE_GETTERS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ACTIVITY_REVEAL_FALLBACK_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (RENDER_TO_STRING_SUSPENSE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (UNNAMED_VIEW_TRANSITION_IDS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (COMMIT_EVENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (FOREIGN_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (NULLISH_CLASS_NAME_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (LAZY_MEMO_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (SUSPENDED_PORTAL_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (EMPTY_STYLE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_ATTRIBUTE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (OWNER_DOCUMENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (DEFERRED_OBJECT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_MISMATCH_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (WAITING_SUSPENSE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (STORE_HYDRATION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (ROOT_TRANSITION_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (QUEUE_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (TRANSITION_ERROR_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + serverWrapperAllowance + (SUSPENDED_TEXT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (RETIRED_MARKERS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HOST_REMOVAL_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (PORTAL_SIBLING_LINKS_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (HYDRATION_EXTRA_ATTRIBUTES_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (DELETED_PENDING_RANGES_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (LATE_STREAM_RANGE_RETIREMENT_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0) + (PENDING_FALLBACK_SUSPEND_SIZE_ALLOWANCE[row.name]?.[tree === 'src' ? 0 : 1] ?? 0)
     const ok = budget !== undefined && row.gz <= budget
     failed ||= !ok
     console.log(`${ok ? 'PASS' : 'FAIL'} ${tree} ${row.name}: ${row.gz} B gzip, budget ${budget ?? 'missing'}`)
