@@ -110,9 +110,10 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
     };
     const streamEnded = startMark.data === '$?' && startMark.ownerDocument.readyState !== 'loading';
     if (pendingBoundary >= 2 || streamEnded) {
-        if (pendingBoundary === 3 || streamEnded)
+        if (pendingBoundary === 3)
             queueCommitEffects(() => reportServerFailure(fiber));
-        else if (startMark.data === '$!') {
+        // React reads the unfinished boundary's template like a server error marker.
+        else if (startMark.data === '$!' || streamEnded) {
             const data = (startMark.nextSibling as HTMLElement | null)?.dataset || {};
             // An empty digest marks a boundary that asked for client rendering, which React does not report.
             if (data.dgst !== '' && !(data.dgst && findRoot(fiber)?.hse?.(data.dgst)))

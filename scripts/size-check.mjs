@@ -573,17 +573,17 @@ const ROOT_PROMISE_RETRY_SIZE_ALLOWANCE = {
 
 // Measured incomplete React stream correctness costs, [source, built] gzip bytes.
 const INCOMPLETE_REACT_STREAM_SIZE_ALLOWANCE = {
-  'redact/dom-client': [123, 115],
-  'client total': [148, 134],
-  'client total (default Vite)': [147, 146],
-  'redact/dom-client (activity=stub)': [115, 128],
-  'redact/dom-client (fragmentRefs=stub)': [144, 143],
+  'redact/dom-client': [122, 115],
+  'client total': [147, 132],
+  'client total (default Vite)': [147, 145],
+  'redact/dom-client (activity=stub)': [114, 128],
+  'redact/dom-client (fragmentRefs=stub)': [144, 142],
   'redact/dom-client (viewTransitions=stub)': [133, 128],
-  'redact/dom-client (portal=stub)': [130, 115],
-  'redact/dom-client (context=stub)': [122, 121],
-  'redact/dom-client (memo=stub)': [140, 137],
+  'redact/dom-client (portal=stub)': [127, 114],
+  'redact/dom-client (context=stub)': [123, 121],
+  'redact/dom-client (memo=stub)': [139, 137],
   'redact/dom-client (forwardRef=stub)': [128, 123],
-  'redact/dom-client (lazy=stub)': [129, 136],
+  'redact/dom-client (lazy=stub)': [132, 136],
   'redact/dom-client (classComponents=stub)': [119, 122],
   'redact/dom-client (hydration=stub)': [36, 41],
 }

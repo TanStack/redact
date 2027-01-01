@@ -77,6 +77,10 @@ it.each([false, true])('recovers a pending React boundary after the response clo
     expect(container.firstElementChild).toBe(before)
     expect(container.lastElementChild).toBe(after)
     expect(error).toHaveBeenCalledTimes(1)
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({
+      message: 'The server could not finish this Suspense boundary, likely due to an error during server rendering. Switched to client rendering.',
+      stack: '',
+    }), expect.anything())
   } finally {
     root.unmount()
   }

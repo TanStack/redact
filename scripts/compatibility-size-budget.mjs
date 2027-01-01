@@ -1542,7 +1542,7 @@ const rootPromiseRetryRows = {
 }
 
 const incompleteReactStreamBase = 'b43ab8bab5ac2048a0b807b05219cd991fcd88fe'
-const incompleteReactStreamFingerprint = 'be6de82b9c6d521ae47a86909bcce8dd0533e25d922c2ff5f99877f8dfe781dc'
+const incompleteReactStreamFingerprint = 'f9c2fb033567dcb0166561f2c1c36e9f67a840432b2cb86d06b9f4c4d7579187'
 const incompleteReactStreamInputs = [
   'packages/redact/src',
   'packages/redact/package.json',
@@ -1554,14 +1554,14 @@ const incompleteReactStreamInputs = [
   '.changeset/recover-incomplete-react-stream.md',
 ]
 const incompleteReactStreamRows = {
-  'full:dom/client:react19': { min: 392, gzip: 136, brotli: 139 },
-  'full:dom/client:react18': { min: 392, gzip: 136, brotli: 152 },
-  'full:client-total:react19': { min: 392, gzip: 140, brotli: 136 },
-  'full:client-total:react18': { min: 392, gzip: 141, brotli: 94 },
-  'default:dom/client:react19': { min: 392, gzip: 141, brotli: 119 },
-  'default:dom/client:react18': { min: 392, gzip: 137, brotli: 96 },
-  'default:client-total:react19': { min: 392, gzip: 154, brotli: 116 },
-  'default:client-total:react18': { min: 392, gzip: 157, brotli: 195 },
+  'full:dom/client:react19': { min: 392, gzip: 138, brotli: 96 },
+  'full:dom/client:react18': { min: 392, gzip: 138, brotli: 190 },
+  'full:client-total:react19': { min: 392, gzip: 140, brotli: 110 },
+  'full:client-total:react18': { min: 392, gzip: 141, brotli: 112 },
+  'default:dom/client:react19': { min: 392, gzip: 142, brotli: 120 },
+  'default:dom/client:react18': { min: 392, gzip: 138, brotli: 129 },
+  'default:client-total:react19': { min: 392, gzip: 154, brotli: 114 },
+  'default:client-total:react18': { min: 392, gzip: 157, brotli: 204 },
 }
 
 export function compatibilitySizeAllowance(base, row, metric) {
