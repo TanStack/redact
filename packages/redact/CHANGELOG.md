@@ -1,5 +1,15 @@
 # @tanstack/redact
 
+## 0.5.13
+
+### Patch Changes
+
+- Keep a ViewTransition animation when an update in another root is scheduled before the first transition starts. ([#245](https://github.com/TanStack/redact/pull/245))
+
+- Keep the document visible when switching between retained root layouts in Next.js. Thanks to iliescumichele for the reproduction in #105. ([#268](https://github.com/TanStack/redact/pull/268))
+
+- Keep SVG gradients' stop color and opacity on the server and in the browser. Thanks to saminnet and ilbertt for the report and fix suggestion in #42. ([#269](https://github.com/TanStack/redact/pull/269))
+
 ## 0.5.12
 
 ### Patch Changes
