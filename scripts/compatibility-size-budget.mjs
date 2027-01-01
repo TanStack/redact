@@ -1343,8 +1343,33 @@ const customFormResetMethodsRows = {
   'nano:client-total:react18': { min: 122, gzip: 43, brotli: 21 },
 }
 
+const adjacentRootViewTransitionsBase = '99d5efbecd56494523c128c32ea2a3ebd86990b6'
+const adjacentRootViewTransitionsFingerprint = 'f0b46a852a8347bece8cbcad0202bc34a1ada1a41c6a8bfa2c33f40480a6abab'
+const adjacentRootViewTransitionsInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/animate-adjacent-root-transitions.md',
+]
+const adjacentRootViewTransitionsRows = {
+  'full:dom/index:react19': { min: 25, gzip: 15, brotli: 13 },
+  'full:dom/index:react18': { min: 25, gzip: 14, brotli: 21 },
+  'full:dom/client:react19': { min: 25, gzip: 14 },
+  'full:dom/client:react18': { min: 25, gzip: 13, brotli: 53 },
+  'full:client-total:react19': { min: 25, gzip: 8, brotli: 112 },
+  'full:client-total:react18': { min: 25, gzip: 8, brotli: 20 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
   if (metric !== 'min' && metric !== 'gzip' && metric !== 'brotli') return 0
+  if (base === adjacentRootViewTransitionsBase &&
+      fingerprintInputs(adjacentRootViewTransitionsInputs, new URL('../', import.meta.url)) === adjacentRootViewTransitionsFingerprint) {
+    return adjacentRootViewTransitionsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === customFormResetMethodsBase &&
       fingerprintInputs(customFormResetMethodsInputs, new URL('../', import.meta.url)) === customFormResetMethodsFingerprint) {
     return customFormResetMethodsRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
