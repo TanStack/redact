@@ -4,8 +4,8 @@ import { checkpointCommit, rewindCommit, queueMutation, onCommitFailure } from '
 import { REACT_SUSPENSE_TYPE, ReactSharedInternals, startTransition } from '../../../react';
 import { FiberTag, createFiber, type Fiber } from '../../../core';
 import { disconnectClass, inSuspensePrimary, setRetainedFlag, walkRetained } from '../../retained-effects';
-import { hasContextChanged, ownContextChanged, renderContextConsumers } from '../context';
-import { visitChildren, installRenderer, registerTypeMatcher, installCapability, reconcileRaw, childrenToArray, renderNode, scheduleUpdate, unmountAllChildren, removeFiber, findRoot, runEffects, getCurrentRoot, withCurrentRoot, discardPendingWork, findSuspenseBoundary, RenderSuspenseCapture, activityIsDisconnected, isActivityHidden, attachRef, detachRef, enqueueEffect, flushFiberCommits, scheduleLifecycle, handleCommitError, disposeCleanup, isThenable, defaultHandleSuspended, } from '../../reconcile';
+import { changingProviders, hasContextChanged, ownContextChanged, renderContextConsumers } from '../context';
+import { hasPendingFiber, visitChildren, installRenderer, registerTypeMatcher, installCapability, reconcileRaw, childrenToArray, renderNode, scheduleUpdate, unmountAllChildren, removeFiber, findRoot, runEffects, getCurrentRoot, withCurrentRoot, discardPendingWork, findSuspenseBoundary, RenderSuspenseCapture, activityIsDisconnected, isActivityHidden, attachRef, detachRef, enqueueEffect, flushFiberCommits, scheduleLifecycle, handleCommitError, disposeCleanup, isThenable, defaultHandleSuspended, } from '../../reconcile';
 import { tryConsumeBoundary, isHydrationBailout, } from '../hydration';
 import { hydrateSuspenseBoundary, recoverBoundaryHydration } from '../suspense-hydration';
 import { devToolsSuspension } from '../../devtools';
@@ -31,6 +31,7 @@ interface SuspenseState {
     w?: true | HTMLElement;
     x?: ((retire?: boolean) => void) | undefined;
     u?: boolean;
+    q?: boolean;
     // Re-suspend preservation:
     d?: HiddenNode[] | null;
     f?: Fiber | null;
@@ -197,10 +198,19 @@ export function renderSuspense(fiber: Fiber): void {
         fiber.m = props;
         return;
     }
-    // Snapshot whether we have an existing committed primary tree before
-    // attempting the new render. If the new attempt suspends and we did have a
-    // committed primary, we keep it (hidden) rather than destroying it.
     const hadCommittedPrimary = fiber.m && fiber.c;
+    const forcedSuspension = process.env.NODE_ENV === 'production' ? undefined : devToolsSuspension(fiber);
+    // Hydration recovery can leave old props but clear the primary child list.
+    // A suspended client primary always has a fallback fiber, even when the
+    // fallback renders null. Waiting server boundaries return above.
+    if (!forcedSuspension && hadCommittedPrimary && props.children === fiber.m.children &&
+        !root?.h && !changingProviders && !fiber.ad && !state.u && !state.f &&
+        !state.q && !hasPendingFiber(fiber)) {
+        fiber.m = props;
+        return;
+    }
+
+    if (state.q) state.q = false;
     state.u = false;
     const checkpoint = checkpointCommit(fiber);
     // Retried primary work belongs to this attempt, not its old hidden boundary.
@@ -221,12 +231,12 @@ export function renderSuspense(fiber: Fiber): void {
     }
     const prevHandler = suspendHandler;
     fiber.cx?.clear();
-    let pendingThenable: any;
+    let pendingThenable: any = forcedSuspension;
     suspendHandler = (thenable) => {
         pendingThenable = thenable;
     };
     try {
-        if (process.env.NODE_ENV === 'production' || !(pendingThenable = devToolsSuspension(fiber))) reconcileRaw(fiber, props.children);
+        if (!pendingThenable) reconcileRaw(fiber, props.children);
     }
     catch (error) {
         if (root?.h || !isThenable(error))

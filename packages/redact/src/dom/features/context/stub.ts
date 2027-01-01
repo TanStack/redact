@@ -2,6 +2,7 @@ import { isFunction } from '../../../core/functions';
 import { FiberTag, type Fiber } from '../../../core';
 import { REACT_CONTEXT_TYPE, REACT_PROVIDER_TYPE, REACT_CONSUMER_TYPE } from '../../../react';
 import { installRenderer, registerTypeMatcher, reconcileRaw } from '../../reconcile';
+export const changingProviders = 0;
 export const hasContextChanged: (_f: Fiber, _includeFallback?: boolean) => boolean = () => false;
 export const ownContextChanged = hasContextChanged;
 export function renderContextConsumers(_f: Fiber): void { }

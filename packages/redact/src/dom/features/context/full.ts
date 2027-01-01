@@ -3,7 +3,7 @@ import { isFunction } from '../../../core/functions';
 import { FiberTag, type Fiber } from '../../../core';
 import { REACT_CONTEXT_TYPE, REACT_PROVIDER_TYPE, REACT_CONSUMER_TYPE } from '../../../react';
 import { installRenderer, registerTypeMatcher, installCapability, reconcileRaw, childrenToArray, renderNode, getHostParent, } from '../../reconcile';
-let changingProviders = 0;
+export let changingProviders = 0;
 function contextValue(fiber: Fiber, ctx: any): any {
     let p: Fiber | null = fiber.p;
     while (p) {
