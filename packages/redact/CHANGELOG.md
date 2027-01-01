@@ -1,5 +1,13 @@
 # @tanstack/redact
 
+## 0.5.14
+
+### Patch Changes
+
+- Render a function or symbol `value` or `defaultValue` on inputs, textareas and single selects as an empty string, like React's client. Multiple selects now read values by index like React. A symbol used to throw and a function showed its source text. ([#230](https://github.com/TanStack/redact/pull/230))
+
+- Keep option text as the fallback value when an option receives a function or symbol as its value, matching React on the client. Serialize boolean option values as text so they survive server rendering and hydration. ([#231](https://github.com/TanStack/redact/pull/231))
+
 ## 0.5.13
 
 ### Patch Changes
