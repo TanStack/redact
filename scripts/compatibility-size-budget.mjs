@@ -1541,8 +1541,35 @@ const rootPromiseRetryRows = {
   'nano:client-total:react18': { min: 264, gzip: 105, brotli: 40 },
 }
 
+const incompleteReactStreamBase = 'b43ab8bab5ac2048a0b807b05219cd991fcd88fe'
+const incompleteReactStreamFingerprint = 'be6de82b9c6d521ae47a86909bcce8dd0533e25d922c2ff5f99877f8dfe781dc'
+const incompleteReactStreamInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/recover-incomplete-react-stream.md',
+]
+const incompleteReactStreamRows = {
+  'full:dom/client:react19': { min: 392, gzip: 136, brotli: 139 },
+  'full:dom/client:react18': { min: 392, gzip: 136, brotli: 152 },
+  'full:client-total:react19': { min: 392, gzip: 140, brotli: 136 },
+  'full:client-total:react18': { min: 392, gzip: 141, brotli: 94 },
+  'default:dom/client:react19': { min: 392, gzip: 141, brotli: 119 },
+  'default:dom/client:react18': { min: 392, gzip: 137, brotli: 96 },
+  'default:client-total:react19': { min: 392, gzip: 154, brotli: 116 },
+  'default:client-total:react18': { min: 392, gzip: 157, brotli: 195 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
   if (metric !== 'min' && metric !== 'gzip' && metric !== 'brotli') return 0
+  if (base === incompleteReactStreamBase &&
+      fingerprintInputs(incompleteReactStreamInputs, new URL('../', import.meta.url)) === incompleteReactStreamFingerprint) {
+    return incompleteReactStreamRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === rootPromiseRetryBase &&
       fingerprintInputs(rootPromiseRetryInputs, new URL('../', import.meta.url)) === rootPromiseRetryFingerprint) {
     return rootPromiseRetryRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0

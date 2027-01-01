@@ -108,8 +108,9 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
         e: endMark,
         r: props.children,
     };
-    if (pendingBoundary >= 2) {
-        if (pendingBoundary === 3)
+    const streamEnded = startMark.data === '$?' && startMark.ownerDocument.readyState !== 'loading';
+    if (pendingBoundary >= 2 || streamEnded) {
+        if (pendingBoundary === 3 || streamEnded)
             queueCommitEffects(() => reportServerFailure(fiber));
         else if (startMark.data === '$!') {
             const data = (startMark.nextSibling as HTMLElement | null)?.dataset || {};
@@ -167,10 +168,29 @@ export function hydrateSuspenseBoundary(fiber: Fiber, props: any, boundary: [
         // React owns this pending server range until its reveal script runs.
         // Hydrating the fallback would consume the transport template as a host.
         fiber.b.w = true;
-        (startMark as any)._reactRetry = () => {
-            if (!fiber.u)
+        const marker = startMark as Comment & { _reactRetry?: (() => void) | undefined };
+        const doc = marker.ownerDocument;
+        const dispose = () => {
+            doc.removeEventListener('DOMContentLoaded', onDocumentReady);
+            if (marker._reactRetry === retry)
+                marker._reactRetry = undefined;
+        };
+        const retry = () => {
+            dispose();
+            if (!fiber.u && !fiber.pd)
                 scheduleRetry(fiber);
         };
+        const onDocumentReady = () => {
+            // React writes $~ while a reveal is queued. That reveal still
+            // needs its callback after the document finishes parsing.
+            if (marker.data === '$?')
+                retry();
+        };
+        marker._reactRetry = retry;
+        if (marker.data === '$?')
+            doc.addEventListener('DOMContentLoaded', onDocumentReady, { once: true });
+        fiber.b.x = dispose;
+        onCommitRollback(dispose);
         advanceCursorPast(fiber.p!, endMark);
         fiber.m = props;
         return;

@@ -151,9 +151,12 @@ export function renderSuspense(fiber: Fiber): void {
     }
     if (state.w && state.b && state.e) {
         if (state.b.data.startsWith('$?') || state.b.data === '$~') {
+            if (state.b.data === '$?' && state.b.ownerDocument.readyState !== 'loading') {
+                if (state.x) queueMutation(state.x);
+                hydrateSuspenseBoundary(fiber, props, [1, 0, state.b, state.e]);
+                return;
+            }
             if (!root?.h && (props.children !== fiber.m?.children || props.fallback !== fiber.m?.fallback)) {
-                ;
-                (state.b as any)._reactRetry = undefined;
                 recoverBoundaryHydration(fiber, props.children, state.b.parentNode!, state.b, state.e, true);
                 fiber.m = props;
                 return;
