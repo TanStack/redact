@@ -1469,6 +1469,45 @@ const formControlValueRows = {
   'nano:client-total:react18': { min: 220, gzip: 65, brotli: 63 },
 }
 
+const optionValueBase = '52a9087da0d093446dc7f9398d582aef501315cf'
+const optionValueFingerprint = 'a45e4b9c58fb61dcde618e3924780d8ea8d292311316a37ac111f50f7204a72a'
+const optionValueInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/option-value-attributes.md',
+]
+const optionValueRows = {
+  'full:dom/index:react19': { min: 123, gzip: 29, brotli: 17 },
+  'full:dom/index:react18': { min: 123, gzip: 28, brotli: 10 },
+  'full:dom/client:react19': { min: 123, gzip: 33, brotli: 42 },
+  'full:dom/client:react18': { min: 123, gzip: 32, brotli: 75 },
+  'full:server/index:react19': { min: 134, gzip: 34, brotli: 36 },
+  'full:server/index:react18': { min: 134, gzip: 36, brotli: 20 },
+  'full:client-total:react19': { min: 123, gzip: 38, brotli: 10 },
+  'full:client-total:react18': { min: 123, gzip: 35 },
+  'default:dom/index:react19': { min: 123, gzip: 31, brotli: 59 },
+  'default:dom/index:react18': { min: 123, gzip: 31, brotli: 23 },
+  'default:dom/client:react19': { min: 123, gzip: 31, brotli: 1 },
+  'default:dom/client:react18': { min: 123, gzip: 34, brotli: 21 },
+  'default:server/index:react19': { min: 134, gzip: 34, brotli: 36 },
+  'default:server/index:react18': { min: 134, gzip: 36, brotli: 20 },
+  'default:client-total:react19': { min: 125, gzip: 47, brotli: 67 },
+  'default:client-total:react18': { min: 125, gzip: 51, brotli: 31 },
+  'nano:dom/index:react19': { min: 107, gzip: 26, brotli: 21 },
+  'nano:dom/index:react18': { min: 107, gzip: 26, brotli: 34 },
+  'nano:dom/client:react19': { min: 107, gzip: 32, brotli: 26 },
+  'nano:dom/client:react18': { min: 107, gzip: 31, brotli: 29 },
+  'nano:server/index:react19': { min: 134, gzip: 34, brotli: 36 },
+  'nano:server/index:react18': { min: 134, gzip: 36, brotli: 20 },
+  'nano:client-total:react19': { min: 107, gzip: 28, brotli: 95 },
+  'nano:client-total:react18': { min: 107, gzip: 28, brotli: 85 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
   if (metric !== 'min' && metric !== 'gzip' && metric !== 'brotli') return 0
   if (base === svgGradientStopBase &&
@@ -1478,6 +1517,10 @@ export function compatibilitySizeAllowance(base, row, metric) {
   if (base === retainedLocaleLayoutBase &&
       fingerprintInputs(retainedLocaleLayoutInputs, new URL('../', import.meta.url)) === retainedLocaleLayoutFingerprint) {
     return retainedLocaleLayoutRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
+  if (base === optionValueBase &&
+      fingerprintInputs(optionValueInputs, new URL('../', import.meta.url)) === optionValueFingerprint) {
+    return optionValueRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
   }
   if (base === formControlValueBase &&
       fingerprintInputs(formControlValueInputs, new URL('../', import.meta.url)) === formControlValueFingerprint) {

@@ -308,7 +308,15 @@ function walkHost(
     if (isInput && (k === 'defaultValue' || k === 'defaultChecked')) continue
     if (isSelect && (k === 'value' || k === 'defaultValue')) continue
     if (isOption && k === 'selected') continue
-    opts.emit(attrToHtml(k, isInput && k === 'checked' ? checkedValue(props[k]) : props[k], isSvg))
+    const value = props[k]
+    if (isOption && k === 'value') {
+      if (typeof value === 'symbol' || isFunction(value)) continue
+      if (typeof value === 'boolean') {
+        opts.emit(attrToHtml(k, String(value), isSvg))
+        continue
+      }
+    }
+    opts.emit(attrToHtml(k, isInput && k === 'checked' ? checkedValue(value) : value, isSvg))
   }
   if (inputValueAttr !== undefined) {
     opts.emit(attrToHtml('value', inputValueAttr, isSvg))

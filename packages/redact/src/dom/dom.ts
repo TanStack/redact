@@ -67,6 +67,11 @@ export function setProp(el: Element, name: string, next: any, prev: any, isSvg: 
     }
     const attr = attributeName(name, isSvg);
     if (!isSvg && IDL_ATTRS.test(name) && name in el) {
+        if (name === 'value' && el.localName === 'option' &&
+            (next == null || typeof next === 'symbol' || isFunction(next))) {
+            el.removeAttribute(attr);
+            return;
+        }
         try {
             (el as any)[name] = next == null ? '' : next;
             return;
