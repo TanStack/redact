@@ -1,8 +1,7 @@
 import { invokeCommit } from './reconcile';
 import { isFunction } from '../core/functions';
-import { scheduleUpdate, enqueueEffect, readContext, rememberActivityEffect, disposeCleanup, handleCommitError, findRoot } from './reconcile';
+import { scheduleUpdate, enqueueEffect, readContext, rememberActivityEffect, disposeCleanup, handleCommitError, findRoot, readClientThenable } from './reconcile';
 import { p as deferTransitionPassive } from './features/view-transition';
-import { readThenable } from '../react/thenable';
 import type { Hook, Fiber, FiberRoot, Effect, ReactNode } from '../core';
 import { reactId } from './features/hydration';
 import { ReactSharedInternals, REACT_CONTEXT_TYPE } from '../react';
@@ -277,7 +276,7 @@ const DISPATCHER = {
             return readContext(getCurrentFiber(), resource);
         }
         if (isFunction(resource?.then)) {
-            return readThenable(resource) as T;
+            return readClientThenable(resource) as T;
         }
         if (process.env.NODE_ENV !== 'production') {
             throw new Error(resource == null ? 'use() received null or undefined' : 'use() expected a Promise or Context');
