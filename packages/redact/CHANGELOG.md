@@ -1,5 +1,19 @@
 # @tanstack/redact
 
+## 0.5.12
+
+### Patch Changes
+
+- Preserve props identity across local updates when a `forwardRef` component receives no ref, matching React and avoiding unnecessary effect reruns. ([#235](https://github.com/TanStack/redact/pull/235))
+
+- Keep Next.js redirects with line breaks in the destination out of hydration error reports. ([#266](https://github.com/TanStack/redact/pull/266))
+
+- Release development owner metadata when a DOM node is removed. ([#265](https://github.com/TanStack/redact/pull/265))
+
+- Report errors from React's server renderer like React does when a Suspense boundary recovers on the client. ([#264](https://github.com/TanStack/redact/pull/264))
+
+- Call a form's reset override after a successful action or a call to requestFormReset. ([#244](https://github.com/TanStack/redact/pull/244))
+
 ## 0.5.11
 
 ### Patch Changes
