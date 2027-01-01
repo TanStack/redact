@@ -1,9 +1,11 @@
 import { trackInputValue } from './dom';
 import { checkedValue } from '../core/functions';
+// React's client renders function and symbol values as an empty string.
+export const control = (value: any): any => typeof value === 'function' || typeof value === 'symbol' ? '' : value;
 export function syncTextareaValue(el: HTMLTextAreaElement, props: any, mounting?: boolean): void {
     if (mounting) {
         const children = props.children;
-        const initial = props.value ?? props.defaultValue ?? (Array.isArray(children) ? children[0] : children) ?? '';
+        const initial = control(props.value ?? props.defaultValue ?? (Array.isArray(children) ? children[0] : children) ?? '');
         el.defaultValue = initial;
         // The strict check also preserves React's clean numeric-default state.
         if (initial !== '' && el.textContent === initial) {
@@ -12,12 +14,12 @@ export function syncTextareaValue(el: HTMLTextAreaElement, props: any, mounting?
         }
         return;
     }
-    const value = props.value;
+    const value = control(props.value);
     if (value != null && el.value !== '' + value) {
         el.value = '' + value;
         trackInputValue(el);
     }
-    const fallback = props.defaultValue ?? value ?? '';
+    const fallback = control(props.defaultValue) ?? value ?? '';
     if (el.defaultValue !== '' + fallback)
         el.defaultValue = '' + fallback;
 }
@@ -36,6 +38,10 @@ export function syncInputValue(el: HTMLInputElement, props: any, prev?: any): vo
     const button = el.type === 'submit' || el.type === 'reset';
     if (!prev && value == null && button)
         return;
+    if (value == null && (props.type === 'submit' || props.type === 'reset') && control(fallback) === '') {
+        el.removeAttribute('value');
+        return;
+    }
     const next = value ?? fallback;
     if (next == null) {
         if (prev && (prev.defaultValue != null || button))
@@ -44,14 +50,14 @@ export function syncInputValue(el: HTMLInputElement, props: any, prev?: any): vo
     }
     // Number inputs keep equivalent user spelling, including trailing zeroes.
     const number = prev && value != null && el.type === 'number';
-    let nextDefault = number ? undefined : '' + next;
+    let nextDefault = number ? undefined : '' + control(next);
     if (!prev || value != null) {
         if (number ? (value === 0 && el.value === '') || el.value != value : el.value !== nextDefault) {
-            el.value = nextDefault ?? '' + value;
+            el.value = nextDefault ?? '' + control(value);
             trackInputValue(el);
         }
     }
-    nextDefault ??= el.value == value ? el.value : '' + value;
+    nextDefault ??= el.value == value ? el.value : '' + control(value);
     if (!prev || el.defaultValue !== nextDefault)
         el.defaultValue = nextDefault;
 }
@@ -61,7 +67,13 @@ export function syncSelectValue(select: HTMLSelectElement, props: any, prev?: an
     if (value == null)
         return;
     const defaults = props.value == null && props.defaultValue != null;
-    const selected = new Set(multiple ? value.map(String) : ['' + value]);
+    const selected = new Set<string>();
+    if (multiple) {
+        for (let index = 0; index < value.length; index++)
+            selected.add('' + value[index]);
+    } else {
+        selected.add('' + control(value));
+    }
     let fallback: HTMLOptionElement | undefined;
     for (const option of select.options) {
         const match = selected.has(option.value);
