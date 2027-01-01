@@ -1,5 +1,11 @@
 # @tanstack/redact
 
+## 0.5.17
+
+### Patch Changes
+
+- Skip render work in a resolved Suspense boundary when its children stay the same. Pending state and context updates still render inside the boundary. ([#276](https://github.com/TanStack/redact/pull/276))
+
 ## 0.5.16
 
 ### Patch Changes
