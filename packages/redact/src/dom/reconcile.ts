@@ -105,6 +105,21 @@ function resolvedType(type: any): any {
     return type?.$$typeof === REACT_LAZY_TYPE ? resolvedType(type._init(type._payload))
         : process.env.NODE_ENV !== 'production' ? resolveRefreshType(type) : type;
 }
+// React limits shell retries when it instruments a promise, while externally
+// instrumented promises (including Flight thenables) can continue to settle.
+const newClientSuspensions = new WeakSet<PromiseLike<unknown>>();
+export function readClientThenable<T>(thenable: PromiseLike<T>): T {
+    if ((thenable as any).status !== undefined)
+        return readThenable(thenable);
+    try {
+        return readThenable(thenable);
+    }
+    catch (error) {
+        if (error === thenable)
+            newClientSuspensions.add(thenable);
+        throw error;
+    }
+}
 export function childrenToArray(children: ReactNode): NormalizedChild[] {
     const out: NormalizedChild[] & {
         ip?: bigint[];
@@ -144,7 +159,7 @@ function pushChildren(node: ReactNode, out: NormalizedChild[], ids?: bigint[], p
         // `awaitLazyElements`, so by render time the status is 'fulfilled' and
         // `_init()` returns the resolved element synchronously.
         if (t === REACT_LAZY_TYPE || isThenable(node)) {
-            pushChildren(t === REACT_LAZY_TYPE ? resolvedType(node) : readThenable(node as unknown as PromiseLike<ReactNode>), out, ids, path);
+            pushChildren(t === REACT_LAZY_TYPE ? resolvedType(node) : readClientThenable(node as unknown as PromiseLike<ReactNode>), out, ids, path);
             return;
         }
     }
@@ -216,8 +231,16 @@ export function rememberActivityEffect(fiber: Fiber, hook: Hook, effect: Effect)
 // a re-render when the thrown thenable settles. No boundary walk, no
 // fallback swap — children render empty during the pending window.
 export function defaultHandleSuspended(fiber: Fiber, thenable: Promise<any>): void {
+    if (newClientSuspensions.delete(thenable) && (fiber.bsc || 0) > 100) {
+        fiber.bsc = 0;
+        handleErrorInRender(fiber, Error(process.env.NODE_ENV !== 'production' ? 'Too many suspension retries.' : ''));
+        return;
+    }
     fiber.bs = fiber.sr = true;
-    const retry = () => scheduleUpdate(fiber);
+    const retry = () => {
+        if (!fiber.g) fiber.bsc = (fiber.bsc || 0) + 1;
+        scheduleUpdate(fiber);
+    };
     thenable.then(retry, retry);
 }
 export function detachRef(ref: any, fiber?: Fiber): void {
@@ -1128,6 +1151,8 @@ export function renderNode(fiber: Fiber): void {
         else
             handleErrorInRender(fiber, error);
     }
+    if (!fiber.bs && fiber.bsc)
+        fiber.bsc = 0;
     if (fiber.r?.a)
         CAPABILITIES.s(fiber);
     flushFiberCommits(fiber);
@@ -1357,9 +1382,16 @@ export function handleSuspended(fiber: Fiber, thenable: Promise<any>): void {
         defaultHandleSuspended(fiber, thenable);
         return;
     }
-    if (transitionRender)
+    if (transitionRender) {
+        newClientSuspensions.delete(thenable);
         throw thenable;
-    CAPABILITIES.h(fiber, thenable);
+    }
+    try {
+        CAPABILITIES.h(fiber, thenable);
+    }
+    finally {
+        newClientSuspensions.delete(thenable);
+    }
 }
 export function scheduleUpdate(fiber: Fiber): void {
     // Drop updates scheduled on already-um fibers. Subscribers (router,

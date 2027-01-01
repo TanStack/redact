@@ -1508,8 +1508,45 @@ const optionValueRows = {
   'nano:client-total:react18': { min: 107, gzip: 28, brotli: 85 },
 }
 
+const rootPromiseRetryBase = '51420ac21ad0af9370107c2d05d7dab001298ce1'
+const rootPromiseRetryFingerprint = 'bb968549d9a90462954a81566fac3424996b8fede259f58f6738c598d78dcf8c'
+const rootPromiseRetryInputs = [
+  'packages/redact/src',
+  'packages/redact/package.json',
+  'scripts/build.mjs',
+  'scripts/measure-size.mjs',
+  'scripts/test-react-compatibility-size.mjs',
+  'pnpm-lock.yaml',
+  '.nvmrc',
+  '.changeset/limit-root-promise-retries.md',
+]
+const rootPromiseRetryRows = {
+  'full:dom/index:react19': { min: 277, gzip: 105, brotli: 148 },
+  'full:dom/index:react18': { min: 277, gzip: 106, brotli: 110 },
+  'full:dom/client:react19': { min: 283, gzip: 123, brotli: 129 },
+  'full:dom/client:react18': { min: 283, gzip: 122, brotli: 27 },
+  'full:client-total:react19': { min: 277, gzip: 112, brotli: 69 },
+  'full:client-total:react18': { min: 277, gzip: 117, brotli: 126 },
+  'default:dom/index:react19': { min: 277, gzip: 115, brotli: 91 },
+  'default:dom/index:react18': { min: 277, gzip: 115, brotli: 129 },
+  'default:dom/client:react19': { min: 283, gzip: 97, brotli: 86 },
+  'default:dom/client:react18': { min: 283, gzip: 96, brotli: 95 },
+  'default:client-total:react19': { min: 275, gzip: 104, brotli: 127 },
+  'default:client-total:react18': { min: 275, gzip: 115, brotli: 76 },
+  'nano:dom/index:react19': { min: 264, gzip: 104, brotli: 94 },
+  'nano:dom/index:react18': { min: 264, gzip: 103, brotli: 105 },
+  'nano:dom/client:react19': { min: 264, gzip: 90, brotli: 103 },
+  'nano:dom/client:react18': { min: 264, gzip: 92, brotli: 86 },
+  'nano:client-total:react19': { min: 264, gzip: 106, brotli: 34 },
+  'nano:client-total:react18': { min: 264, gzip: 105, brotli: 40 },
+}
+
 export function compatibilitySizeAllowance(base, row, metric) {
   if (metric !== 'min' && metric !== 'gzip' && metric !== 'brotli') return 0
+  if (base === rootPromiseRetryBase &&
+      fingerprintInputs(rootPromiseRetryInputs, new URL('../', import.meta.url)) === rootPromiseRetryFingerprint) {
+    return rootPromiseRetryRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
+  }
   if (base === svgGradientStopBase &&
       fingerprintInputs(svgGradientStopInputs, new URL('../', import.meta.url)) === svgGradientStopFingerprint) {
     return svgGradientStopRows[[row.profile, row.entry, row.target].join(':')]?.[metric] ?? 0
