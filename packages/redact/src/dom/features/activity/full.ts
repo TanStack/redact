@@ -1,3 +1,4 @@
+import { documentSingleton } from '../../document-metadata';
 import { onCommitRollback, queueMutation } from '../../commit';
 import { REACT_ACTIVITY_TYPE } from '../../../react/activity';
 import { attachRef, childrenToArray, detachRef, enqueueEffect, findRoot, flushFiberCommits, getCurrentRoot, invokeCommit, installCapability, reconcileRaw, installRenderer, registerTypeMatcher, scheduleLifecycle, scheduleUpdate, } from '../../reconcile';
@@ -32,11 +33,14 @@ function renderActivity(fiber: Fiber): void {
     walk(fiber, reconnect, true);
     fiber.m = props;
 }
+function isDocumentSingleton(fiber: Fiber): boolean {
+    return !!fiber.n && fiber.n === documentSingleton(fiber);
+}
 function needsHiddenDom(fiber: Fiber): boolean {
     for (let parent = fiber.p; parent; parent = parent.p) {
         if (parent.t === FiberTag.Activity && parent.v?.mode === 'hidden')
             return true;
-        if (parent.t === FiberTag.Host)
+        if (parent.t === FiberTag.Host && !isDocumentSingleton(parent))
             return false;
         // A portal starts a new DOM tree, but keeps the parent's Activity state.
         if (parent.t === FiberTag.Portal)
@@ -110,7 +114,7 @@ function reconnect(fiber: Fiber): void {
 function syncDom(fiber: Fiber): void {
     if (!(fiber.r ?? findRoot(fiber))?.a)
         return;
-    if (!fiber.n || (fiber.t !== FiberTag.Host && fiber.t !== FiberTag.Text))
+    if (!fiber.n || (fiber.t !== FiberTag.Host && fiber.t !== FiberTag.Text) || isDocumentSingleton(fiber))
         return;
     if (needsHiddenDom(fiber)) {
         setRetainedFlag(fiber, 'ah', true);
